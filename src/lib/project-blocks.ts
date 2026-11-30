@@ -355,7 +355,7 @@ export function synthesizeDefaultBlocks(row: any): ProjectBlock[] {
   const gallery: string[] = Array.isArray(row?.gallery)
     ? row.gallery.map((g: any) => (typeof g === "string" ? g : g?.url)).filter(Boolean)
     : [];
-  const cover = row?.thumbnail_url || row?.og_image_url || gallery[0] || row?.hero_image_url || "";
+  const cover = row?.og_image_url || gallery[0] || row?.thumbnail_url || row?.hero_image_url || "";
 
   const solutionAr = String(row?.solution_ar ?? "");
   const solutionEn = String(row?.solution_en ?? row?.solution_ar ?? "");
