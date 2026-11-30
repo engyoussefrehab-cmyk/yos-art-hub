@@ -10,11 +10,11 @@ import { fetchLiveReviews, type LiveReview } from "@/lib/reviews";
 
 
 const WORKS = [
-  { img: "/portfolio/nook-cafe/01.webp", name: "Nook Café", desc: "مقهى مختص في الرياض", meta: "هوية بصرية، ٢٠٢٦", to: "/projects/branding/nook-cafe" },
-  { img: "/portfolio/sinosynq/02.webp", name: "SinoSynq", desc: "تجارة دولية", meta: "هوية بصرية", to: "/projects/branding/sinosynq" },
-  { img: "/portfolio/amn-global-law-firm/01.webp", name: "AMN للمحاماة", desc: "مكتب محاماة سعودي", meta: "هوية ودليل، ٢٠٢٤", to: "/projects/branding/amn-global-law-firm" },
-  { img: "/portfolio/rakeeb/01.webp", name: "ركيب", desc: "التراث على الطريق", meta: "هوية بصرية", to: "/projects/branding/rakeeb" },
-  { img: "/portfolio/muwajada/01.webp", name: "مواجدة", desc: "مركز استشارات نفسية", meta: "هوية بصرية، ٢٠٢٥", to: "/projects/branding/muwajada" },
+  { slug: "nook-cafe", name: "Nook Café", desc: "مقهى مختص في الرياض", meta: "هوية بصرية، ٢٠٢٦" },
+  { slug: "sinosynq", name: "SinoSynq", desc: "تجارة دولية", meta: "هوية بصرية", image: "08.webp" },
+  { slug: "amn-global-law-firm", name: "AMN للمحاماة", desc: "مكتب محاماة سعودي", meta: "هوية ودليل، ٢٠٢٤" },
+  { slug: "rakeeb", name: "ركيب", desc: "التراث على الطريق", meta: "هوية بصرية" },
+  { slug: "muwajada", name: "مواجدة", desc: "مركز استشارات نفسية", meta: "هوية بصرية، ٢٠٢٥", image: "22.webp" },
 ];
 
 const monthFormat = new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -210,14 +210,17 @@ function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: n
           if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; }
         }}
       >
-        {WORKS.map((w, i) => (
-          <a className="ws" href={w.to} key={w.to} draggable={false}>
-            <div className="im">
-              <img src={w.img} alt={w.name} draggable={false} loading={i < 2 ? "eager" : "lazy"} decoding="async" />
+        {WORKS.map(({ slug, name, desc, meta, image = "thumb.webp" }, i) => (
+          <a className="ws" href={`/projects/branding/${slug}`} key={slug} draggable={false}>
+            <div className="work-image">
+              <img src={`/portfolio/${slug}/${image}`} alt="" draggable={false} loading={i < 2 ? "eager" : "lazy"} decoding="async" />
             </div>
-            <div className="cap">
-              <h3>{w.name}<span>{w.desc}</span></h3>
-              <small>{w.meta}</small>
+            <div className="work-caption">
+              <div>
+                <h3 dir="auto">{name}</h3>
+                <p>{desc} <span aria-hidden="true">·</span> {meta}</p>
+              </div>
+              <span className="work-link-arrow" aria-hidden="true">↖</span>
             </div>
           </a>
         ))}
@@ -391,14 +394,20 @@ const CSS = `
 .yrh .wtrack{display:flex;gap:clamp(14px,1.6vw,24px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;margin-top:clamp(24px,3vw,36px);margin-inline-end:calc(-1 * var(--gut));padding-inline-end:var(--gut);cursor:grab}
 .yrh .wtrack::-webkit-scrollbar{display:none}
 .yrh .wtrack.drag{cursor:grabbing;scroll-snap-type:none;user-select:none}
-.yrh .ws{flex:0 0 62%;scroll-snap-align:start;display:block}
-.yrh .ws .im{overflow:hidden;background:var(--bg-2);aspect-ratio:16/10}
-.yrh .ws img{width:100%;height:100%;object-fit:cover;transition:transform 1.1s cubic-bezier(.2,.7,.2,1);-webkit-user-drag:none}
-.yrh .ws:hover img{transform:scale(1.03)}
-.yrh .cap{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding-top:14px}
-.yrh .cap h3{font-family:var(--display);font-weight:700;font-size:clamp(20px,1.7vw,24px);line-height:1.35}
-.yrh .cap h3 span{font-family:var(--sans);font-weight:400;font-size:15px;color:var(--muted);margin-inline-start:6px}
-.yrh .cap small{font-size:15px;color:var(--muted);white-space:nowrap}
+.yrh .ws{flex:0 0 60%;scroll-snap-align:start;display:block}
+.yrh .work-image{overflow:hidden;background:var(--bg-2);border-radius:12px;aspect-ratio:3/2}
+.yrh .work-image img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s ease;-webkit-user-drag:none}
+.yrh .ws:focus-visible{outline:none}
+.yrh .ws:focus-visible .work-image{outline:2px solid var(--acc-text);outline-offset:-4px}
+.yrh .work-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px}
+.yrh .work-caption h3{width:fit-content;font-family:var(--display);font-weight:700;font-size:clamp(20px,2vw,28px);line-height:1.35}
+.yrh .work-caption p{margin-top:3px;color:var(--muted);font-size:clamp(13px,1.2vw,15px);line-height:1.6}
+.yrh .work-caption p span{margin-inline:2px}
+.yrh .work-link-arrow{flex:none;display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);border-radius:50%;font-size:18px;transition:background-color .2s,color .2s,border-color .2s}
+.yrh .ws:is(:hover,:focus-visible) .work-link-arrow{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+@media (hover:hover) and (prefers-reduced-motion:no-preference){
+  .yrh .ws:hover img{transform:scale(1.025)}
+}
 .yrh .wfoot{display:flex;align-items:center;gap:clamp(20px,3vw,40px);margin-top:clamp(28px,3vw,40px)}
 .yrh .wbar{flex:1;height:2px;background:var(--line);border-radius:2px;overflow:hidden}
 .yrh .wbar i{display:block;height:100%;background:var(--ink);transition:width .3s}
@@ -469,8 +478,7 @@ const CSS = `
 @media (max-width:640px){
   .yrh .hero-foot,.yrh .studio-row{grid-template-columns:1fr}
   .yrh .ws{flex-basis:88%}
-  .yrh .ws .im{aspect-ratio:4/3}
-  .yrh .cap{flex-direction:column;gap:2px}
+  .yrh .work-image{aspect-ratio:4/3}
   .yrh .wfoot{flex-direction:column;align-items:stretch}
   .yrh .wfoot .pill{justify-content:center}
   .yrh .scount{min-width:48px}
