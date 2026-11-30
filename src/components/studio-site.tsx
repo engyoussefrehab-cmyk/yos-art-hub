@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { YRLockup, YRMark } from "@/components/yr-logo";
 import { NewsletterForm } from "@/components/NewsletterForm";
@@ -197,9 +196,9 @@ function Header({ pathname, open, setOpen, showBackToTop }: {
   return (
     <>
       <header className={`g hd${solid ? " solid" : ""}${hide && !open ? " hide" : ""}`}>
-        <Link className="logo" to="/" aria-label="يوسف رحاب، مصمم هويات بصرية" onClick={close}>
+        <a className="logo" href="/" aria-label="يوسف رحاب، الصفحة الرئيسية" onClick={close}>
           <YRLockup className="lk" />
-        </Link>
+        </a>
         <nav aria-label="الرئيسية">
           {links.map((item) => <MenuAnchor key={item.href} item={item} className="ul nl" current={current(item.href)} />)}
           <button ref={menuButton} className="menu" type="button" aria-expanded={open} aria-controls="mnav" onClick={() => setOpen(!open)}>
