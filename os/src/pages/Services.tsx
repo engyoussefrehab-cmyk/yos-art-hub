@@ -6,14 +6,14 @@ import type { Service } from "../lib/types";
 import { Async, Badge, Button, Empty, Modal, PageHeader, RecordForm, Table, confirmDelete, type FieldDef } from "../ui";
 
 const FIELDS: FieldDef[] = [
-  { name: "name", label: "Name", required: true, full: true },
-  { name: "default_price", label: "Default price", type: "number" },
-  { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
-  { name: "delivery_days", label: "Estimated delivery (days)", type: "number", step: "1" },
-  { name: "sort", label: "Order", type: "number", step: "1" },
-  { name: "description", label: "Description", type: "textarea" },
-  { name: "deliverables", label: "Deliverables (one per line)", type: "textarea" },
-  { name: "active", label: "Active (shown in the inquiry form and quotation picker)", type: "checkbox", full: true },
+  { name: "name", label: "الاسم", required: true, full: true },
+  { name: "default_price", label: "السعر الافتراضي", type: "number" },
+  { name: "currency", label: "العملة", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
+  { name: "delivery_days", label: "مدة التسليم المتوقعة بالأيام", type: "number", step: "1" },
+  { name: "sort", label: "الترتيب", type: "number", step: "1" },
+  { name: "description", label: "الوصف", type: "textarea" },
+  { name: "deliverables", label: "التسليمات (بند في كل سطر)", type: "textarea" },
+  { name: "active", label: "ظاهرة في نموذج الطلب وعروض الأسعار", type: "checkbox", full: true },
 ];
 
 export function Services() {
@@ -23,28 +23,28 @@ export function Services() {
   return (
     <>
       <PageHeader
-        title="Services"
-        sub="Prices are yours to set — nothing is hard-coded."
-        actions={<Button kind="primary" onClick={() => setEditing({ currency: "USD", active: true })}>+ New service</Button>}
+        title="الخدمات"
+        sub="حدّد الأسعار الافتراضية لخدماتك من هنا."
+        actions={<Button kind="primary" onClick={() => setEditing({ currency: "USD", active: true })}>+ خدمة جديدة</Button>}
       />
       <Async state={state}>
         {(rows) =>
           rows.length === 0 ? (
-            <Empty title="No services yet" />
+            <Empty title="لا توجد خدمات بعد" />
           ) : (
-            <Table head={["Service", "Default price", "Delivery", "Status", ""]}>
+            <Table head={["الخدمة", "السعر الافتراضي", "التسليم", "الحالة", ""]}>
               {rows.map((s) => (
                 <tr key={s.id}>
                   <td>
                     <div className="font-medium">{s.name}</div>
                     {s.description && <div className="max-w-md truncate text-xs text-muted">{s.description}</div>}
                   </td>
-                  <td className="text-muted">{s.default_price == null ? "Not set" : money(s.default_price, s.currency)}</td>
-                  <td className="text-muted">{s.delivery_days == null ? "—" : `${s.delivery_days} days`}</td>
-                  <td>{s.active ? <Badge value="completed" label="Active" /> : <Badge value="draft" label="Hidden" />}</td>
-                  <td className="text-right">
+                  <td className="text-muted">{s.default_price == null ? "غير محدد" : money(s.default_price, s.currency)}</td>
+                  <td className="text-muted">{s.delivery_days == null ? "—" : `${s.delivery_days} يوم`}</td>
+                  <td>{s.active ? <Badge value="completed" label="نشط" /> : <Badge value="draft" label="مخفية" />}</td>
+                  <td className="text-end">
                     <Button small onClick={() => setEditing(s)}>
-                      Edit
+                      تعديل
                     </Button>
                   </td>
                 </tr>
@@ -53,7 +53,7 @@ export function Services() {
           )
         }
       </Async>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Edit service" : "New service"}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "تعديل الخدمة" : "خدمة جديدة"}>
         {editing && (
           <>
             <RecordForm
@@ -74,13 +74,13 @@ export function Services() {
                 kind="danger"
                 className="mt-2"
                 onClick={async () => {
-                  if (!confirmDelete(editing.name ?? "this service")) return;
+                  if (!confirmDelete(editing.name ?? "هذه الخدمة")) return;
                   await must(supabase.from("services").delete().eq("id", editing.id!));
                   setEditing(null);
                   state.reload();
                 }}
               >
-                Delete service
+                حذف الخدمة
               </Button>
             )}
           </>

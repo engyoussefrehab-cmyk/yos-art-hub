@@ -3,43 +3,43 @@ import type { Currency, LeadSource, LeadStatus, Priority, ProjectStatus, Quotati
 export const CURRENCIES: Currency[] = ["USD", "EGP", "SAR", "AED"];
 
 export const SOURCES: Record<LeadSource, string> = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  whatsapp: "WhatsApp",
-  website: "Website form",
-  referral: "Referral",
-  other: "Other",
+  instagram: "إنستغرام",
+  tiktok: "تيك توك",
+  whatsapp: "واتساب",
+  website: "نموذج الموقع",
+  referral: "ترشيح",
+  other: "أخرى",
 };
 
 export const LEAD_STATUSES: Record<LeadStatus, string> = {
-  new_inquiry: "New Inquiry",
-  brief_requested: "Brief Requested",
-  brief_received: "Brief Received",
-  qualified: "Qualified",
-  quotation_sent: "Quotation Sent",
-  negotiation: "Negotiation",
-  won: "Won",
-  lost: "Lost",
+  new_inquiry: "طلب جديد",
+  brief_requested: "طُلبت التفاصيل",
+  brief_received: "وصلت التفاصيل",
+  qualified: "طلب مناسب",
+  quotation_sent: "أُرسل عرض السعر",
+  negotiation: "قيد التفاوض",
+  won: "تم الاتفاق",
+  lost: "لم يتم الاتفاق",
 };
 
-export const PRIORITIES: Record<Priority, string> = { low: "Low", normal: "Normal", high: "High" };
+export const PRIORITIES: Record<Priority, string> = { low: "منخفضة", normal: "عادية", high: "عالية" };
 
 export const QUOTATION_STATUSES: Record<QuotationStatus, string> = {
-  draft: "Draft",
-  sent: "Sent",
-  accepted: "Accepted",
-  rejected: "Rejected",
-  expired: "Expired",
+  draft: "مسودة",
+  sent: "مرسل",
+  accepted: "مقبول",
+  rejected: "مرفوض",
+  expired: "منتهي الصلاحية",
 };
 
 export const PROJECT_STATUSES: Record<ProjectStatus, string> = {
-  not_started: "Not Started",
-  in_progress: "In Progress",
-  waiting_for_client: "Waiting for Client",
-  in_review: "In Review",
-  revision: "Revision",
-  completed: "Completed",
-  cancelled: "Cancelled",
+  not_started: "لم يبدأ",
+  in_progress: "قيد التنفيذ",
+  waiting_for_client: "بانتظار العميل",
+  in_review: "قيد المراجعة",
+  revision: "قيد التعديل",
+  completed: "مكتمل",
+  cancelled: "ملغى",
 };
 
 export const options = (rec: Record<string, string>) => Object.entries(rec).map(([value, label]) => ({ value, label }));
@@ -67,7 +67,7 @@ export function moneyMap(totals: Map<Currency, number>) {
 export function date(d: string | null | undefined) {
   if (!d) return "—";
   const v = new Date(d.length === 10 ? d + "T00:00:00" : d);
-  return v.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  return v.toLocaleDateString("ar-EG", { day: "numeric", month: "short", year: "numeric" });
 }
 
 /** Today as YYYY-MM-DD in the owner's local time zone. */

@@ -8,23 +8,23 @@ import { Async, Badge, Button, Empty, Modal, PageHeader, RecordForm, SearchInput
 import { clientOptions } from "./Clients";
 
 const projectFields = (clients: { value: string; label: string }[]): FieldDef[] => [
-  { name: "name", label: "Project name", required: true, full: true },
-  { name: "client_id", label: "Client", type: "select", options: clients, required: true },
-  { name: "service", label: "Service" },
-  { name: "budget", label: "Budget", type: "number" },
-  { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
-  { name: "start_date", label: "Start date", type: "date" },
-  { name: "due_date", label: "Due date", type: "date" },
-  { name: "status", label: "Status", type: "select", options: options(PROJECT_STATUSES), required: true },
-  { name: "notes", label: "Notes", type: "textarea" },
+  { name: "name", label: "اسم المشروع", required: true, full: true },
+  { name: "client_id", label: "العميل", type: "select", options: clients, required: true },
+  { name: "service", label: "الخدمة" },
+  { name: "budget", label: "الميزانية", type: "number" },
+  { name: "currency", label: "العملة", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
+  { name: "start_date", label: "تاريخ البدء", type: "date" },
+  { name: "due_date", label: "موعد التسليم", type: "date" },
+  { name: "status", label: "الحالة", type: "select", options: options(PROJECT_STATUSES), required: true },
+  { name: "notes", label: "الملاحظات", type: "textarea" },
 ];
 
 const PAYMENT_FIELDS: FieldDef[] = [
-  { name: "amount", label: "Amount", type: "number", required: true },
-  { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
-  { name: "paid_on", label: "Paid on", type: "date", required: true },
-  { name: "method", label: "Method", placeholder: "Bank transfer, InstaPay, PayPal…" },
-  { name: "note", label: "Note", full: true },
+  { name: "amount", label: "المبلغ", type: "number", required: true },
+  { name: "currency", label: "العملة", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })), required: true },
+  { name: "paid_on", label: "تاريخ الدفع", type: "date", required: true },
+  { name: "method", label: "طريقة الدفع", placeholder: "تحويل بنكي، إنستاباي، باي بال…" },
+  { name: "note", label: "ملاحظة", full: true },
 ];
 
 /** Paid / outstanding in the project's own currency (other-currency payments are listed separately). */
@@ -52,12 +52,12 @@ export function Projects() {
 
   return (
     <>
-      <PageHeader title="Projects" actions={<Button kind="primary" onClick={() => setCreating(true)}>+ New project</Button>} />
+      <PageHeader title="المشاريع" actions={<Button kind="primary" onClick={() => setCreating(true)}>+ مشروع جديد</Button>} />
       <div className="mb-4 flex flex-wrap gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search project or client" />
-        <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
-          <option value="active">Active</option>
-          <option value="">All</option>
+        <SearchInput value={q} onChange={setQ} placeholder="ابحث باسم المشروع أو العميل" />
+        <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="الحالة">
+          <option value="active">نشط</option>
+          <option value="">الكل</option>
           {options(PROJECT_STATUSES).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -73,10 +73,10 @@ export function Projects() {
               (status === "active" ? !["completed", "cancelled"].includes(p.status) : !status || p.status === status) &&
               (!term || [p.ref, p.name, p.clients?.name, p.clients?.brand].some((v) => v?.toLowerCase().includes(term))),
           );
-          if (!projects.length) return <Empty title="No projects yet" hint="Mark a quotation as Accepted and its project is created for you." />;
-          if (!rows.length) return <Empty title="No projects match" />;
+          if (!projects.length) return <Empty title="لا توجد مشاريع بعد" hint="عند قبول عرض سعر يُنشأ المشروع المرتبط به تلقائيًا." />;
+          if (!rows.length) return <Empty title="لا توجد مشاريع مطابقة للبحث" />;
           return (
-            <Table head={["Project", "Client", "Due", "Budget", "Outstanding", "Status"]}>
+            <Table head={["المشروع", "العميل", "الموعد", "الميزانية", "المتبقي", "الحالة"]}>
               {rows.map((p) => {
                 const b = balance(p, p.payments ?? []);
                 const late = p.due_date && p.due_date < today() && !["completed", "cancelled"].includes(p.status);
@@ -102,7 +102,7 @@ export function Projects() {
           );
         }}
       </Async>
-      <Modal open={creating} onClose={() => setCreating(false)} title="New project">
+      <Modal open={creating} onClose={() => setCreating(false)} title="مشروع جديد">
         {creating && state.data && (
           <RecordForm
             fields={projectFields(state.data.clients)}
@@ -173,7 +173,7 @@ export function ProjectDetail() {
               }
               actions={
                 <>
-                  <select className="input w-auto" value={p.status} onChange={(e) => setStatus(e.target.value as ProjectStatus)} aria-label="Project status">
+                  <select className="input w-auto" value={p.status} onChange={(e) => setStatus(e.target.value as ProjectStatus)} aria-label="حالة المشروع">
                     {options(PROJECT_STATUSES).map((o) => (
                       <option key={o.value} value={o.value}>
                         {o.label}
@@ -182,28 +182,28 @@ export function ProjectDetail() {
                   </select>
                   {wa && (
                     <a href={wa} target="_blank" rel="noreferrer">
-                      <Button>WhatsApp</Button>
+                      <Button>واتساب</Button>
                     </a>
                   )}
-                  <Button onClick={() => setEdit(true)}>Edit</Button>
+                  <Button onClick={() => setEdit(true)}>تعديل</Button>
                 </>
               }
             />
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-4">
-              <Stat label="Budget" value={money(p.budget, p.currency)} />
-              <Stat label="Paid" value={money(b.paid, p.currency)} />
-              <Stat label="Outstanding" value={b.outstanding == null ? "—" : money(b.outstanding, p.currency)} accent={!!b.outstanding} />
-              <Stat label="Due" value={date(p.due_date)} />
+              <Stat label="الميزانية" value={money(p.budget, p.currency)} />
+              <Stat label="المدفوع" value={money(b.paid, p.currency)} />
+              <Stat label="المتبقي" value={b.outstanding == null ? "—" : money(b.outstanding, p.currency)} accent={!!b.outstanding} />
+              <Stat label="الموعد" value={date(p.due_date)} />
             </div>
 
             <div className="grid gap-5 lg:grid-cols-2">
-              <Checklist title="Tasks" kind="task" projectId={p.id} items={items.filter((i) => i.kind === "task")} reload={state.reload} />
-              <Checklist title="Deliverables" kind="deliverable" projectId={p.id} items={items.filter((i) => i.kind === "deliverable")} reload={state.reload} />
+              <Checklist title="المهام" kind="task" projectId={p.id} items={items.filter((i) => i.kind === "task")} reload={state.reload} />
+              <Checklist title="التسليمات" kind="deliverable" projectId={p.id} items={items.filter((i) => i.kind === "deliverable")} reload={state.reload} />
 
-              <Section title="Payments" actions={<Button small onClick={() => setPayment({ currency: p.currency, paid_on: today() })}>+ Record payment</Button>}>
+              <Section title="الدفعات" actions={<Button small onClick={() => setPayment({ currency: p.currency, paid_on: today() })}>+ تسجيل دفعة</Button>}>
                 {payments.length === 0 ? (
-                  <p className="text-sm text-muted">No payments yet.</p>
+                  <p className="text-sm text-muted">لا توجد دفعات بعد.</p>
                 ) : (
                   <ul className="divide-y divide-line/40 text-sm">
                     {payments.map((x) => (
@@ -213,7 +213,7 @@ export function ProjectDetail() {
                           <div className="text-xs text-muted">{[date(x.paid_on), x.method, x.note].filter(Boolean).join(" · ")}</div>
                         </div>
                         <Button small kind="ghost" onClick={() => setPayment(x)}>
-                          Edit
+                          تعديل
                         </Button>
                       </li>
                     ))}
@@ -221,23 +221,23 @@ export function ProjectDetail() {
                 )}
                 {b.other.length > 0 && (
                   <p className="mt-3 text-xs text-warning">
-                    Also received in other currencies: {moneyMap(sumByCurrency(b.other))} — not counted against the {p.currency} budget.
+                    دفعات مستلمة بعملات أخرى {moneyMap(sumByCurrency(b.other))} · تُحسب الميزانية بعملة {p.currency}.
                   </p>
                 )}
               </Section>
 
-              <Section title="Details">
+              <Section title="التفاصيل">
                 <dl className="space-y-3 text-sm">
                   <div>
-                    <dt className="text-xs text-muted">Service</dt>
+                    <dt className="text-xs text-muted">الخدمة</dt>
                     <dd>{p.service || "—"}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted">Start</dt>
+                    <dt className="text-xs text-muted">البدء</dt>
                     <dd>{date(p.start_date)}</dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-muted">Notes</dt>
+                    <dt className="text-xs text-muted">الملاحظات</dt>
                     <dd className="whitespace-pre-wrap">{p.notes || "—"}</dd>
                   </div>
                 </dl>
@@ -246,17 +246,17 @@ export function ProjectDetail() {
                   kind="danger"
                   className="mt-5"
                   onClick={async () => {
-                    if (!confirmDelete(`project ${p.ref} with its tasks and payments`)) return;
+                    if (!confirmDelete(`المشروع ${p.ref} مع مهامه ودفعاته`)) return;
                     await must(supabase.from("projects").delete().eq("id", p.id));
                     nav("/projects");
                   }}
                 >
-                  Delete project
+                  حذف المشروع
                 </Button>
               </Section>
             </div>
 
-            <Modal open={edit} onClose={() => setEdit(false)} title="Edit project">
+            <Modal open={edit} onClose={() => setEdit(false)} title="تعديل المشروع">
               <RecordForm
                 fields={projectFields(clients)}
                 initial={p as never}
@@ -268,7 +268,7 @@ export function ProjectDetail() {
                 }}
               />
             </Modal>
-            <Modal open={!!payment} onClose={() => setPayment(null)} title={payment?.id ? "Edit payment" : "Record payment"}>
+            <Modal open={!!payment} onClose={() => setPayment(null)} title={payment?.id ? "تعديل الدفعة" : "تسجيل دفعة"}>
               {payment && (
                 <>
                   <RecordForm
@@ -288,13 +288,13 @@ export function ProjectDetail() {
                       kind="danger"
                       className="mt-2"
                       onClick={async () => {
-                        if (!confirmDelete("this payment")) return;
+                        if (!confirmDelete("هذه الدفعة")) return;
                         await must(supabase.from("payments").delete().eq("id", payment.id!));
                         setPayment(null);
                         state.reload();
                       }}
                     >
-                      Delete payment
+                      حذف الدفعة
                     </Button>
                   )}
                 </>
@@ -337,11 +337,11 @@ function Checklist({ title, kind, projectId, items, reload }: { title: string; k
             />
             <div className="min-w-0 flex-1 text-sm">
               <span className={it.done ? "text-muted line-through" : ""}>{it.title}</span>
-              {it.due_date && <span className={`ml-2 text-xs ${!it.done && it.due_date < today() ? "text-accent" : "text-muted"}`}>{date(it.due_date)}</span>}
+              {it.due_date && <span className={`ms-2 text-xs ${!it.done && it.due_date < today() ? "text-accent" : "text-muted"}`}>{date(it.due_date)}</span>}
             </div>
             <button
               type="button"
-              aria-label={`Delete ${it.title}`}
+              aria-label={`حذف ${it.title}`}
               className="px-1 text-muted opacity-0 hover:text-accent group-hover:opacity-100 focus:opacity-100"
               onClick={async () => {
                 await must(supabase.from("project_items").delete().eq("id", it.id));
@@ -364,9 +364,9 @@ function Checklist({ title, kind, projectId, items, reload }: { title: string; k
           reload();
         }}
       >
-        <input className="input" placeholder={`Add ${kind}…`} value={text} onChange={(e) => setText(e.target.value)} aria-label={`New ${kind}`} />
-        <input className="input w-36" type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="Due date" />
-        <Button type="submit">Add</Button>
+        <input className="input" placeholder={kind === "task" ? "أضف مهمة…" : "أضف بند تسليم…"} value={text} onChange={(e) => setText(e.target.value)} aria-label={kind === "task" ? "مهمة جديدة" : "بند تسليم جديد"} />
+        <input className="input w-36" type="date" value={due} onChange={(e) => setDue(e.target.value)} aria-label="موعد التسليم" />
+        <Button type="submit">إضافة</Button>
       </form>
     </Section>
   );

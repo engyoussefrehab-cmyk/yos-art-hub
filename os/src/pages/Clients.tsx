@@ -7,14 +7,14 @@ import type { Client, Lead, Project, Quotation } from "../lib/types";
 import { Async, Badge, Button, Empty, Modal, PageHeader, RecordForm, SearchInput, Section, Table, confirmDelete, type FieldDef } from "../ui";
 
 export const CLIENT_FIELDS: FieldDef[] = [
-  { name: "name", label: "Name", required: true },
-  { name: "brand", label: "Business / brand" },
-  { name: "email", label: "Email", type: "email" },
-  { name: "phone", label: "Phone / WhatsApp", type: "tel", placeholder: "+966…" },
-  { name: "country", label: "Country" },
-  { name: "language", label: "Preferred language", type: "select", options: [{ value: "en", label: "English" }, { value: "ar", label: "Arabic" }] },
-  { name: "source", label: "Source", type: "select", options: options(SOURCES) },
-  { name: "notes", label: "Notes", type: "textarea" },
+  { name: "name", label: "الاسم", required: true },
+  { name: "brand", label: "النشاط أو العلامة التجارية" },
+  { name: "email", label: "البريد الإلكتروني", type: "email" },
+  { name: "phone", label: "الهاتف أو واتساب", type: "tel", placeholder: "+966…" },
+  { name: "country", label: "الدولة" },
+  { name: "language", label: "اللغة المفضلة", type: "select", options: [{ value: "en", label: "الإنجليزية" }, { value: "ar", label: "العربية" }] },
+  { name: "source", label: "المصدر", type: "select", options: options(SOURCES) },
+  { name: "notes", label: "الملاحظات", type: "textarea" },
 ];
 
 /** All clients for dropdowns, newest first. */
@@ -37,13 +37,13 @@ export function Clients() {
   return (
     <>
       <PageHeader
-        title="Clients"
-        sub={state.data ? `${state.data.length} total` : undefined}
+        title="العملاء"
+        sub={state.data ? `الإجمالي ${state.data.length}` : undefined}
         actions={
           <>
-            <SearchInput value={q} onChange={setQ} placeholder="Search name, brand, email, phone" />
+            <SearchInput value={q} onChange={setQ} placeholder="ابحث بالاسم أو العلامة أو البريد أو الهاتف" />
             <Button kind="primary" onClick={() => setEditing({})}>
-              + New client
+              + عميل جديد
             </Button>
           </>
         }
@@ -51,9 +51,9 @@ export function Clients() {
       <Async state={state}>
         {() =>
           rows.length === 0 ? (
-            <Empty title={term ? "No clients match your search" : "No clients yet"} hint="Clients are also created automatically from the inquiry form." />
+            <Empty title={term ? "لا يوجد عملاء مطابقون للبحث" : "لا يوجد عملاء بعد"} hint="تُضاف بيانات العملاء تلقائيًا من نموذج طلب المشروع." />
           ) : (
-            <Table head={["Name", "Brand", "Contact", "Country", "Source", "Added"]}>
+            <Table head={["الاسم", "العلامة التجارية", "التواصل", "الدولة", "المصدر", "تاريخ الإضافة"]}>
               {rows.map((c) => (
                 <tr key={c.id} className="cursor-pointer" onClick={() => nav(`/clients/${c.id}`)}>
                   <td className="font-medium">
@@ -72,7 +72,7 @@ export function Clients() {
           )
         }
       </Async>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title="New client">
+      <Modal open={!!editing} onClose={() => setEditing(null)} title="عميل جديد">
         <RecordForm
           fields={CLIENT_FIELDS}
           onCancel={() => setEditing(null)}
@@ -114,37 +114,37 @@ export function ClientDetail() {
                 <>
                   {wa && (
                     <a href={wa} target="_blank" rel="noreferrer">
-                      <Button>WhatsApp</Button>
+                      <Button>واتساب</Button>
                     </a>
                   )}
                   {client.email && (
                     <a href={`mailto:${client.email}`}>
-                      <Button>Email</Button>
+                      <Button>البريد الإلكتروني</Button>
                     </a>
                   )}
-                  <Button onClick={() => setEdit(true)}>Edit</Button>
+                  <Button onClick={() => setEdit(true)}>تعديل</Button>
                   <Button
                     kind="danger"
                     onClick={async () => {
-                      if (!confirmDelete(`${client.name} and all their leads, quotations and projects`)) return;
+                      if (!confirmDelete(`${client.name} وكل الطلبات والعروض والمشاريع المرتبطة به`)) return;
                       await must(supabase.from("clients").delete().eq("id", client.id));
                       nav("/clients");
                     }}
                   >
-                    Delete
+                    حذف
                   </Button>
                 </>
               }
             />
             <div className="grid gap-5 lg:grid-cols-3">
-              <Section title="Details">
+              <Section title="التفاصيل">
                 <dl className="space-y-3 text-sm">
                   {(
                     [
-                      ["Email", client.email],
-                      ["Phone", client.phone],
-                      ["Language", client.language === "ar" ? "Arabic" : client.language === "en" ? "English" : null],
-                      ["Added", date(client.created_at)],
+                      ["البريد الإلكتروني", client.email],
+                      ["الهاتف", client.phone],
+                      ["اللغة", client.language === "ar" ? "العربية" : client.language === "en" ? "الإنجليزية" : null],
+                      ["تاريخ الإضافة", date(client.created_at)],
                     ] as const
                   ).map(([k, v]) => (
                     <div key={k}>
@@ -154,20 +154,20 @@ export function ClientDetail() {
                   ))}
                   {client.notes && (
                     <div>
-                      <dt className="text-xs text-muted">Notes</dt>
+                      <dt className="text-xs text-muted">الملاحظات</dt>
                       <dd className="whitespace-pre-wrap">{client.notes}</dd>
                     </div>
                   )}
                 </dl>
               </Section>
               <div className="space-y-5 lg:col-span-2">
-                <Section title={`Leads (${leads.length})`} actions={<Link to={`/leads?new=${client.id}`}><Button small>+ Lead</Button></Link>}>
-                  {leads.length === 0 ? <p className="text-sm text-muted">No leads.</p> : (
+                <Section title={`الطلبات (${leads.length})`} actions={<Link to={`/leads?new=${client.id}`}><Button small>+ طلب</Button></Link>}>
+                  {leads.length === 0 ? <p className="text-sm text-muted">لا توجد طلبات.</p> : (
                     <ul className="divide-y divide-line/40 text-sm">
                       {leads.map((l) => (
                         <li key={l.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                           <Link to={`/leads?open=${l.id}`} className="hover:text-accent">
-                            {l.ref} · {l.requested_service ?? "Inquiry"} <span className="text-muted">· {date(l.date)}</span>
+                            {l.ref} · {l.requested_service ?? "طلب مشروع"} <span className="text-muted">· {date(l.date)}</span>
                           </Link>
                           <Badge value={l.status} label={LEAD_STATUSES[l.status]} />
                         </li>
@@ -175,8 +175,8 @@ export function ClientDetail() {
                     </ul>
                   )}
                 </Section>
-                <Section title={`Quotations (${quotes.length})`} actions={<Link to={`/quotations/new?client=${client.id}`}><Button small>+ Quotation</Button></Link>}>
-                  {quotes.length === 0 ? <p className="text-sm text-muted">No quotations.</p> : (
+                <Section title={`عروض الأسعار (${quotes.length})`} actions={<Link to={`/quotations/new?client=${client.id}`}><Button small>+ عرض سعر</Button></Link>}>
+                  {quotes.length === 0 ? <p className="text-sm text-muted">لا توجد عروض أسعار.</p> : (
                     <ul className="divide-y divide-line/40 text-sm">
                       {quotes.map((q) => (
                         <li key={q.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
@@ -189,8 +189,8 @@ export function ClientDetail() {
                     </ul>
                   )}
                 </Section>
-                <Section title={`Projects (${projects.length})`}>
-                  {projects.length === 0 ? <p className="text-sm text-muted">No projects.</p> : (
+                <Section title={`المشاريع (${projects.length})`}>
+                  {projects.length === 0 ? <p className="text-sm text-muted">لا توجد مشاريع.</p> : (
                     <ul className="divide-y divide-line/40 text-sm">
                       {projects.map((p) => (
                         <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
@@ -205,7 +205,7 @@ export function ClientDetail() {
                 </Section>
               </div>
             </div>
-            <Modal open={edit} onClose={() => setEdit(false)} title="Edit client">
+            <Modal open={edit} onClose={() => setEdit(false)} title="تعديل بيانات العميل">
               <RecordForm
                 fields={CLIENT_FIELDS}
                 initial={client as never}

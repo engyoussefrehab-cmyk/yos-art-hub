@@ -24,8 +24,8 @@ export const useSettings = () => useContext(SettingsCtx)!;
 
 function applyBrand(s: Settings | null) {
   const accent = s?.brand?.accent;
-  if (accent && /^#[0-9a-f]{6}$/i.test(accent)) document.documentElement.style.setProperty("--yr-accent", accent);
-  else document.documentElement.style.removeProperty("--yr-accent");
+  if (accent && /^#[0-9a-f]{6}$/i.test(accent)) document.documentElement.style.setProperty("--yr-brand-accent", accent);
+  else document.documentElement.style.removeProperty("--yr-brand-accent");
 }
 
 export function App() {
@@ -34,7 +34,7 @@ export function App() {
   if (!configured)
     return (
       <Centered>
-        <ErrorBox error="Missing VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY. See README → Setup." />
+        <ErrorBox error="إعدادات الاتصال ناقصة. راجع خطوات الإعداد في ملف README." />
       </Centered>
     );
   return <Private />;
@@ -61,6 +61,7 @@ function Private() {
   useEffect(() => {
     if (!session) {
       setIsOwner(null);
+      applyBrand(null);
       return;
     }
     (async () => {
@@ -81,9 +82,9 @@ function Private() {
   if (!isOwner)
     return (
       <Centered>
-        <p className="text-muted">This account does not have access to YR Studio OS.</p>
+        <p className="text-muted">هذا الحساب لا يملك صلاحية الدخول إلى لوحة الاستديو.</p>
         <Button className="mt-4" onClick={() => supabase.auth.signOut()}>
-          Sign out
+          تسجيل الخروج
         </Button>
       </Centered>
     );
@@ -120,15 +121,15 @@ function Centered({ children }: { children: ReactNode }) {
 /* ─────────────────────────── app shell */
 
 const NAV_GROUPS = [
-  { label: "Workspace", links: [["/", "Dashboard"], ["/follow-ups", "Follow-ups"], ["/projects", "Projects"]] },
-  { label: "Clients & sales", links: [["/leads", "Leads"], ["/clients", "Clients"], ["/quotations", "Quotations"], ["/reviews", "Reviews"]] },
-  { label: "Studio setup", links: [["/services", "Services"], ["/templates", "Templates"], ["/settings", "Settings"]] },
+  { label: "مساحة العمل", links: [["/", "نظرة عامة"], ["/follow-ups", "المتابعات"], ["/projects", "المشاريع"]] },
+  { label: "العملاء والمبيعات", links: [["/leads", "طلبات العملاء"], ["/clients", "العملاء"], ["/quotations", "عروض الأسعار"], ["/reviews", "التقييمات"]] },
+  { label: "إدارة الاستديو", links: [["/services", "الخدمات"], ["/templates", "القوالب"], ["/settings", "الإعدادات"]] },
 ] as const;
 const NAV_LINKS = NAV_GROUPS.flatMap<{ path: string; label: string }>(({ links }) => links.map(([path, label]) => ({ path, label })));
 
 export function Logo({ className = "h-7" }: { className?: string }) {
   const { settings } = useSettings() ?? {};
-  return <img src={settings?.logo_url || "/brand/logo-full.png"} alt="YR Studio" className={`${className} w-auto invert`} />;
+  return <img src={settings?.logo_url || "/brand/logo-full.png"} alt="YR Studio" className={`${className} w-auto`} />;
 }
 
 function Shell({ children }: { children: ReactNode }) {
@@ -149,11 +150,11 @@ function Shell({ children }: { children: ReactNode }) {
 
   return (
     <div className="os-workspace min-h-screen md:grid md:grid-cols-[224px_minmax(0,1fr)]">
-      <a href="#workspace-content" className="os-skip">Skip to workspace</a>
+      <a href="#workspace-content" className="os-skip">انتقل إلى المحتوى</a>
       <aside className="os-sidebar hidden md:flex">
-        <NavLink to="/" className="flex items-center gap-3 px-2" aria-label="Studio dashboard">
-          <img src="/brand/logo-mark.png" alt="" className="size-8 object-contain invert" />
-          <span className="text-lg font-semibold">Studio OS</span>
+        <NavLink to="/" className="flex items-center gap-3 px-2" aria-label="لوحة الاستديو">
+          <img src="/brand/logo-mark.png" alt="" className="size-8 object-contain" />
+          <span className="text-lg font-semibold">إدارة الاستديو</span>
         </NavLink>
         <WorkspaceNavigation />
         <WorkspaceLinks />
@@ -162,19 +163,19 @@ function Shell({ children }: { children: ReactNode }) {
       <div className="min-w-0">
         <header className="os-topbar">
           <div className="flex min-w-0 items-center gap-3">
-            <Button small className="md:hidden" onClick={() => { menu.current?.showModal(); setOpen(true); }} aria-expanded={open} aria-controls="workspace-menu">Menu</Button>
-            <span className="hidden text-sm text-muted sm:inline">Studio OS <span aria-hidden="true">/</span></span>
-            <span className="truncate text-sm font-medium">{current?.label ?? "Workspace"}</span>
+            <Button small className="md:hidden" onClick={() => { menu.current?.showModal(); setOpen(true); }} aria-expanded={open} aria-controls="workspace-menu">القائمة</Button>
+            <span className="hidden text-sm text-muted sm:inline">YR Studio <span aria-hidden="true">/</span></span>
+            <span className="truncate text-sm font-medium">{current?.label ?? "مساحة العمل"}</span>
           </div>
-          {pathname !== "/" && <NavLink to="/leads?quick=1" className="os-action os-action-compact">+ Quick lead</NavLink>}
+          {pathname !== "/" && <NavLink to="/leads?quick=1" className="os-action os-action-compact">+ إضافة طلب سريع</NavLink>}
         </header>
         <main id="workspace-content" tabIndex={-1} className="os-main">{children}</main>
       </div>
 
       <dialog ref={menu} id="workspace-menu" onClose={() => setOpen(false)} aria-labelledby="workspace-menu-title" className="os-drawer">
         <div className="mb-6 flex items-center justify-between gap-3">
-          <p id="workspace-menu-title" className="text-lg font-semibold">Studio OS</p>
-          <Button small onClick={closeMenu}>Close</Button>
+          <p id="workspace-menu-title" className="text-lg font-semibold">إدارة الاستديو</p>
+          <Button small onClick={closeMenu}>إغلاق</Button>
         </div>
         <WorkspaceNavigation onNavigate={closeMenu} />
         <WorkspaceLinks />
@@ -184,7 +185,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 function WorkspaceNavigation({ onNavigate }: { onNavigate?: () => void }) {
-  return <nav aria-label="Workspace sections" className="space-y-5">
+  return <nav aria-label="أقسام مساحة العمل" className="space-y-5">
     {NAV_GROUPS.map(({ label, links }) => <div key={label}>
       <p className="mb-2 px-2 text-xs font-medium text-muted">{label}</p>
       <ul className="space-y-1">
@@ -196,7 +197,7 @@ function WorkspaceNavigation({ onNavigate }: { onNavigate?: () => void }) {
 
 function WorkspaceLinks() {
   return <div className="mt-auto space-y-2 border-t border-line/60 pt-4">
-    <a href="/inquiry" target="_blank" rel="noopener noreferrer" className="block px-2 py-1 text-xs text-muted hover:text-fg">Public inquiry form ↗</a>
-    <button type="button" onClick={() => supabase.auth.signOut()} className="px-2 py-1 text-xs text-muted hover:text-accent">Sign out</button>
+    <a href="/inquiry" target="_blank" rel="noopener noreferrer" className="block px-2 py-1 text-xs text-muted hover:text-fg">نموذج طلب مشروع ↗</a>
+    <button type="button" onClick={() => supabase.auth.signOut()} className="px-2 py-1 text-xs text-muted hover:text-accent">تسجيل الخروج</button>
   </div>;
 }

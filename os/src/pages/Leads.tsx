@@ -9,29 +9,29 @@ import { Async, Badge, Button, Card, Empty, Modal, PageHeader, RecordForm, Searc
 import { clientOptions } from "./Clients";
 
 const leadFields = (clients: { value: string; label: string }[], services: { value: string; label: string }[]): FieldDef[] => [
-  { name: "client_id", label: "Client", type: "select", options: clients, required: true, full: true },
-  { name: "date", label: "Date", type: "date", required: true },
-  { name: "source", label: "Source", type: "select", options: options(SOURCES), required: true },
-  { name: "service_id", label: "Requested service", type: "select", options: services },
-  { name: "status", label: "Status", type: "select", options: options(LEAD_STATUSES), required: true },
-  { name: "budget", label: "Budget", type: "number" },
-  { name: "currency", label: "Currency", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })) },
-  { name: "desired_start", label: "Desired start", type: "date" },
-  { name: "priority", label: "Priority", type: "select", options: options(PRIORITIES), required: true },
-  { name: "next_follow_up", label: "Next follow-up", type: "date" },
-  { name: "brief", label: "Brief", type: "textarea" },
-  { name: "notes", label: "Notes", type: "textarea" },
+  { name: "client_id", label: "العميل", type: "select", options: clients, required: true, full: true },
+  { name: "date", label: "التاريخ", type: "date", required: true },
+  { name: "source", label: "المصدر", type: "select", options: options(SOURCES), required: true },
+  { name: "service_id", label: "الخدمة المطلوبة", type: "select", options: services },
+  { name: "status", label: "الحالة", type: "select", options: options(LEAD_STATUSES), required: true },
+  { name: "budget", label: "الميزانية", type: "number" },
+  { name: "currency", label: "العملة", type: "select", options: CURRENCIES.map((c) => ({ value: c, label: c })) },
+  { name: "desired_start", label: "موعد البدء المطلوب", type: "date" },
+  { name: "priority", label: "الأولوية", type: "select", options: options(PRIORITIES), required: true },
+  { name: "next_follow_up", label: "المتابعة التالية", type: "date" },
+  { name: "brief", label: "ملخص الطلب", type: "textarea" },
+  { name: "notes", label: "الملاحظات", type: "textarea" },
 ];
 
 // Fast entry for inquiries that arrive in DMs: creates the client and the lead together.
 const quickFields = (services: { value: string; label: string }[]): FieldDef[] => [
-  { name: "name", label: "Client name", required: true },
-  { name: "phone", label: "Phone / WhatsApp", type: "tel" },
-  { name: "brand", label: "Brand" },
-  { name: "source", label: "Came from", type: "select", options: options(SOURCES), required: true },
-  { name: "service_id", label: "Service", type: "select", options: services },
-  { name: "next_follow_up", label: "Follow up on", type: "date" },
-  { name: "brief", label: "What they asked for", type: "textarea" },
+  { name: "name", label: "اسم العميل", required: true },
+  { name: "phone", label: "الهاتف أو واتساب", type: "tel" },
+  { name: "brand", label: "العلامة التجارية" },
+  { name: "source", label: "مصدر الطلب", type: "select", options: options(SOURCES), required: true },
+  { name: "service_id", label: "الخدمة", type: "select", options: services },
+  { name: "next_follow_up", label: "موعد المتابعة", type: "date" },
+  { name: "brief", label: "ماذا طلب العميل؟", type: "textarea" },
 ];
 
 const SELECT = "*, clients(name,brand,phone,email), services(name)";
@@ -98,7 +98,7 @@ export function Leads() {
       await must(supabase.from("leads").update({ status: s }).eq("id", id));
       state.setData((d) => d && { ...d, leads: d.leads.map((l) => (l.id === id ? { ...l, status: s } : l)) });
     } catch (error) {
-      setStatusError(error instanceof Error ? error.message : "Please try again.");
+      setStatusError(error instanceof Error ? error.message : "حاول مرة أخرى.");
     } finally {
       setUpdating((previous) => new Set([...previous].filter((item) => item !== id)));
     }
@@ -107,49 +107,49 @@ export function Leads() {
   return (
     <>
       <PageHeader
-        title="Leads"
+        title="طلبات العملاء"
         actions={
           <>
-            <Button onClick={() => setForm({ mode: "quick" })}>+ Quick add (DM)</Button>
+            <Button onClick={() => setForm({ mode: "quick" })}>+ إضافة من المحادثات</Button>
             <Button kind="primary" onClick={() => setForm({ mode: "full", lead: {} })}>
-              + New lead
+              + طلب جديد
             </Button>
           </>
         }
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search client, brief, ref" />
+        <SearchInput value={q} onChange={setQ} placeholder="ابحث بالعميل أو التفاصيل أو رقم الطلب" />
         <select className="input w-auto" value={status} onChange={(e) => {
           const next = new URLSearchParams(params);
           if (e.target.value === "open") next.delete("status");
           else next.set("status", e.target.value || "all");
           setParams(next, { replace: true });
-        }} aria-label="Status">
-          <option value="open">Open (not won/lost)</option>
-          <option value="">All statuses</option>
+        }} aria-label="الحالة">
+          <option value="open">الطلبات المفتوحة</option>
+          <option value="">كل الحالات</option>
           {options(LEAD_STATUSES).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
-        <select className="input w-auto" value={source} onChange={(e) => setSource(e.target.value)} aria-label="Source">
-          <option value="">All sources</option>
+        <select className="input w-auto" value={source} onChange={(e) => setSource(e.target.value)} aria-label="المصدر">
+          <option value="">كل المصادر</option>
           {options(SOURCES).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </select>
-        <div className="ml-auto flex rounded-full border border-line p-0.5 text-xs">
+        <div className="ms-auto flex rounded-full border border-line p-0.5 text-xs">
           {(["table", "board"] as const).map((v) => (
             <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 capitalize ${view === v ? "bg-surface-2 text-fg" : "text-muted"}`}>
-              {v}
+              {v === "table" ? "جدول" : "لوحة"}
             </button>
           ))}
         </div>
       </div>
-      {statusError && <p role="alert" className="mb-4 rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm text-fg">Could not update the lead. {statusError}</p>}
+      {statusError && <p role="alert" className="mb-4 rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm text-fg">تعذّر تحديث الطلب. {statusError}</p>}
 
       <Async state={state}>
         {({ leads }) => {
@@ -161,8 +161,8 @@ export function Leads() {
               (!term || [l.ref, l.brief, l.requested_service, l.clients?.name, l.clients?.brand, l.clients?.phone].some((v) => v?.toLowerCase().includes(term))),
           );
           if (!leads.length)
-            return <Empty title="No leads yet" hint="Add one from a DM with Quick add, or share the public inquiry form link." action={<Button kind="primary" onClick={() => setForm({ mode: "quick" })}>+ Quick add</Button>} />;
-          if (!rows.length) return <Empty title="No leads match these filters" />;
+            return <Empty title="لا توجد طلبات بعد" hint="أضف طلبًا من المحادثات أو شارك رابط نموذج طلب المشروع." action={<Button kind="primary" onClick={() => setForm({ mode: "quick" })}>+ إضافة سريعة</Button>} />;
+          if (!rows.length) return <Empty title="لا توجد طلبات مطابقة للفلاتر" />;
 
           if (view === "board") {
             const cols = (Object.keys(LEAD_STATUSES) as LeadStatus[]).filter((s) => status === "open" ? !["won", "lost"].includes(s) : !status || s === status);
@@ -179,14 +179,14 @@ export function Leads() {
                       <div className="space-y-2">
                         {items.map((l) => (
                           <Card key={l.id} className="p-3 text-sm">
-                            <button type="button" className="w-full text-left" onClick={() => setForm({ mode: "full", lead: l })}>
+                            <button type="button" className="w-full text-start" onClick={() => setForm({ mode: "full", lead: l })}>
                               <p className="font-medium">{clientLabel(l.clients)}</p>
                               <p className="mt-0.5 text-xs text-muted">
                                 {l.ref} · {l.services?.name ?? l.requested_service ?? "—"}
                               </p>
-                              {l.next_follow_up && <p className={`mt-1 text-xs ${l.next_follow_up < today() ? "text-accent" : "text-muted"}`}>Follow up {date(l.next_follow_up)}</p>}
+                              {l.next_follow_up && <p className={`mt-1 text-xs ${l.next_follow_up < today() ? "text-accent" : "text-muted"}`}>المتابعة {date(l.next_follow_up)}</p>}
                             </button>
-                            <select className="input mt-2 py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`Move ${l.ref} to`}>
+                            <select className="input mt-2 py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`تغيير حالة الطلب ${l.ref}`}>
                               {options(LEAD_STATUSES).map((o) => (
                                 <option key={o.value} value={o.value}>
                                   {o.label}
@@ -204,7 +204,7 @@ export function Leads() {
           }
 
           return (
-            <Table head={["Ref", "Client", "Service", "Source", "Budget", "Status", "Follow-up", ""]}>
+            <Table head={["الرقم المرجعي", "العميل", "الخدمة", "المصدر", "الميزانية", "الحالة", "المتابعة", ""]}>
               {rows.map((l) => {
                 const wa = whatsappLink(l.clients?.phone);
                 return (
@@ -223,28 +223,28 @@ export function Leads() {
                     <td className="text-muted">{SOURCES[l.source]}</td>
                     <td className="text-muted">{money(l.budget, l.currency)}</td>
                     <td>
-                      <select className="input w-auto py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`Status of ${l.ref}`}>
+                      <select className="input w-auto py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`حالة الطلب ${l.ref}`}>
                         {options(LEAD_STATUSES).map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
                           </option>
                         ))}
                       </select>
-                      {l.priority === "high" && <div className="mt-1"><Badge value="high" label="High priority" /></div>}
+                      {l.priority === "high" && <div className="mt-1"><Badge value="high" label="أولوية عالية" /></div>}
                     </td>
                     <td className={l.next_follow_up && l.next_follow_up < today() ? "text-accent" : "text-muted"}>{date(l.next_follow_up)}</td>
                     <td>
                       <div className="flex justify-end gap-1">
                         {wa && (
                           <a href={wa} target="_blank" rel="noreferrer">
-                            <Button small kind="ghost">WhatsApp</Button>
+                            <Button small kind="ghost">واتساب</Button>
                           </a>
                         )}
                         <Button small kind="ghost" onClick={() => nav(`/quotations/new?client=${l.client_id}&lead=${l.id}`)}>
-                          Quote
+                          عرض سعر
                         </Button>
                         <Button small onClick={() => setForm({ mode: "full", lead: l })}>
-                          Edit
+                          تعديل
                         </Button>
                       </div>
                     </td>
@@ -256,12 +256,12 @@ export function Leads() {
         }}
       </Async>
 
-      <Modal open={!!form} onClose={close} title={form?.mode === "quick" ? "Quick add from a DM" : form?.lead?.id ? `Edit ${form.lead.ref}` : "New lead"} wide>
+      <Modal open={!!form} onClose={close} title={form?.mode === "quick" ? "إضافة طلب من المحادثات" : form?.lead?.id ? `تعديل الطلب ${form.lead.ref}` : "طلب جديد"} wide>
         {form && state.data && form.mode === "quick" && (
           <RecordForm
             fields={quickFields(state.data.services)}
             initial={{ source: "instagram", next_follow_up: today(1) }}
-            submitLabel="Save lead"
+            submitLabel="حفظ الطلب"
             onCancel={close}
             onSubmit={async (v) => {
               const client = await must(
@@ -285,7 +285,7 @@ export function Leads() {
         {form && state.data && form.mode === "full" && (
           <>
             {state.data.clients.length === 0 ? (
-              <Empty title="Add a client first" action={<Button onClick={() => setForm({ mode: "quick" })}>Use quick add instead</Button>} />
+              <Empty title="أضف عميلًا أولًا" action={<Button onClick={() => setForm({ mode: "quick" })}>استخدم الإضافة السريعة</Button>} />
             ) : (
               <RecordForm
                 fields={leadFields(state.data.clients, state.data.services)}
@@ -300,13 +300,13 @@ export function Leads() {
                   small
                   kind="danger"
                   onClick={async () => {
-                    if (!confirmDelete(`lead ${form.lead!.ref}`)) return;
+                    if (!confirmDelete(`الطلب ${form.lead!.ref}`)) return;
                     await must(supabase.from("leads").delete().eq("id", form.lead!.id!));
                     close();
                     state.reload();
                   }}
                 >
-                  Delete lead
+                  حذف الطلب
                 </Button>
               </div>
             )}

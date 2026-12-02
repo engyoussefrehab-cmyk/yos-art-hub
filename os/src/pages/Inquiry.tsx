@@ -22,6 +22,8 @@ const T = {
     service: "What do you need?",
     choose: "Choose…",
     brief: "Tell me about the project",
+    currency: "Currency",
+    failure: "Could not send your inquiry. Try again.",
     budget: "Budget (optional)",
     start: "When would you like to start?",
     send: "Send inquiry",
@@ -42,6 +44,8 @@ const T = {
     service: "ما الخدمة التي تحتاجها؟",
     choose: "اختر…",
     brief: "حدّثني عن المشروع",
+    currency: "العملة",
+    failure: "تعذّر إرسال الطلب. حاول مرة أخرى.",
     budget: "الميزانية (اختياري)",
     start: "متى تودّ البدء؟",
     send: "إرسال",
@@ -54,7 +58,7 @@ const T = {
 
 export function Inquiry() {
   const params = new URLSearchParams(location.search);
-  const [lang, setLang] = useState<"en" | "ar">(params.get("lang") === "ar" ? "ar" : "en");
+  const [lang, setLang] = useState<"en" | "ar">(params.get("lang") === "en" ? "en" : "ar");
   const t = T[lang];
   const [services, setServices] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -62,9 +66,13 @@ export function Inquiry() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    document.title = "YR Studio — Start a project";
     if (configured) supabase.rpc("public_services").then(({ data }) => setServices(((data ?? []) as { name: string }[]).map((s) => s.name)));
   }, []);
+
+  useEffect(() => {
+    document.title = `YR Studio — ${t.title}`;
+    return () => { document.title = "YR Studio OS"; };
+  }, [t.title]);
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,17 +82,17 @@ export function Inquiry() {
     setError(null);
     const { error } = await supabase.rpc("submit_inquiry", { payload: { ...f, language: lang, source: params.get("source") ?? "website" } });
     setBusy(false);
-    if (error) setError(error.message);
+    if (error) setError(t.failure);
     else setDone(true);
   };
 
   const label = "mb-1.5 block text-xs font-medium text-muted";
   return (
-    <div dir={lang === "ar" ? "rtl" : "ltr"} className="min-h-screen px-5 py-10">
+    <div lang={lang} dir={lang === "ar" ? "rtl" : "ltr"} className="os-inquiry min-h-screen px-5 py-10">
       <div className="mx-auto max-w-xl">
         <div className="flex items-center justify-between">
           <a href="https://yrstudio.art">
-            <img src="/brand/logo-full.png" alt="YR Studio" className="h-8 w-auto invert" />
+            <img src="/brand/logo-full.png" alt="YR Studio" className="h-8 w-auto" />
           </a>
           <button type="button" onClick={() => setLang(lang === "en" ? "ar" : "en")} className="rounded-full border border-line px-3 py-1 text-xs text-muted hover:text-fg">
             {t.switch}
@@ -146,7 +154,7 @@ export function Inquiry() {
                 </div>
                 <div>
                   <label className={label} htmlFor="currency">&nbsp;</label>
-                  <select id="currency" name="currency" className="input" defaultValue="USD" aria-label="Currency">
+                  <select id="currency" name="currency" className="input" defaultValue="USD" aria-label={t.currency}>
                     {CURRENCIES.map((c) => (
                       <option key={c}>{c}</option>
                     ))}

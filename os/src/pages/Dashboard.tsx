@@ -38,13 +38,13 @@ export function Dashboard() {
     <div className="os-dashboard">
       <header className="os-dashboard-hero mb-6 flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-sm text-muted"><time dateTime={today()}>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</time></p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Studio dashboard</h1>
-          <p className="mt-2 text-sm text-muted">Follow up with clients, review quotes and keep projects moving.</p>
+          <p className="text-sm text-muted"><time dateTime={today()}>{new Date().toLocaleDateString("ar-EG", { weekday: "long", day: "numeric", month: "long" })}</time></p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">لوحة الاستديو</h1>
+          <p className="mt-2 text-sm text-muted">تابع العملاء وعروض الأسعار وسير المشاريع من مكان واحد.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link to="/leads?quick=1" className="os-action">+ Quick lead</Link>
-          <Link to="/quotations/new" className="os-action os-action-primary">+ Quotation</Link>
+          <Link to="/leads?quick=1" className="os-action">+ إضافة طلب سريع</Link>
+          <Link to="/quotations/new" className="os-action os-action-primary">+ عرض سعر</Link>
         </div>
       </header>
       <Async state={state}>
@@ -72,36 +72,36 @@ export function Dashboard() {
           return (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Kpi to="/leads?status=new_inquiry" label="New inquiries" value={String(newLeads.length)} hint={`${leadsThisWeek} leads in the last 7 days`} accent={newLeads.length > 0} />
-                <Kpi to="/follow-ups" label="Follow-ups due" value={String(followUps.length)} hint={overdue.length ? `${overdue.length} overdue` : "None overdue"} accent={overdue.length > 0} />
-                <Kpi to="/quotations?status=sent" label="Quotations awaiting reply" value={String(quotes.length)} hint={quotes.length ? moneyMap(awaiting) : "—"} />
-                <Kpi to="/projects" label="Active projects" value={String(active.length)} hint={`${active.filter((p) => p.due_date && p.due_date < t).length} past due date`} />
+                <Kpi to="/leads?status=new_inquiry" label="الطلبات الجديدة" value={String(newLeads.length)} hint={`طلبات آخر ٧ أيام: ${leadsThisWeek}`} accent={newLeads.length > 0} />
+                <Kpi to="/follow-ups" label="المتابعات المستحقة" value={String(followUps.length)} hint={overdue.length ? `المتابعات المتأخرة: ${overdue.length}` : "لا توجد متابعات متأخرة"} accent={overdue.length > 0} />
+                <Kpi to="/quotations?status=sent" label="عروض بانتظار الرد" value={String(quotes.length)} hint={quotes.length ? moneyMap(awaiting) : "—"} />
+                <Kpi to="/projects" label="المشاريع الجارية" value={String(active.length)} hint={`المشاريع المتأخرة: ${active.filter((p) => p.due_date && p.due_date < t).length}`} />
               </div>
 
               <div className="grid gap-4 lg:grid-cols-2">
-                <Section title="Follow-ups to handle" actions={<Link to="/follow-ups" className="os-text-link">All follow-ups →</Link>}>
+                <Section title="المتابعات المطلوبة" actions={<Link to="/follow-ups" className="os-text-link">كل المتابعات ←</Link>}>
                   {followUps.length ? (
                     <ul className="divide-y divide-line/60">
                       {[...overdue, ...dueToday].slice(0, 6).map((item) => (
-                        <QueueItem key={item.id} to={`/follow-ups?open=${encodeURIComponent(item.id)}`} title={item.title} subtitle={item.clients?.name} note={item.due_date < t ? `Overdue · ${date(item.due_date)}` : "Due today"} alert={item.due_date < t} />
+                        <QueueItem key={item.id} to={`/follow-ups?open=${encodeURIComponent(item.id)}`} title={item.title} subtitle={item.clients?.name} note={item.due_date < t ? `متأخر · ${date(item.due_date)}` : "مستحق اليوم"} alert={item.due_date < t} />
                       ))}
                     </ul>
-                  ) : <p className="text-sm text-muted">No follow-ups due today.</p>}
+                  ) : <p className="text-sm text-muted">لا توجد متابعات مستحقة اليوم.</p>}
                 </Section>
-                <Section title="Quotations awaiting reply" actions={<Link to="/quotations?status=sent" className="os-text-link">All sent →</Link>}>
+                <Section title="عروض بانتظار الرد" actions={<Link to="/quotations?status=sent" className="os-text-link">كل العروض المرسلة ←</Link>}>
                   {sortedQuotes.length ? (
                     <ul className="divide-y divide-line/60">
                       {sortedQuotes.slice(0, 6).map((quote) => (
-                        <QueueItem key={quote.id} to={`/quotations/${quote.id}`} title={`${quote.ref} · ${clientLabel(quote.clients)}`} subtitle={money(quote.quotation_totals?.total, quote.currency)} note={quote.expiry_date ? `${quote.expiry_date < t ? "Expired" : "Expires"} · ${date(quote.expiry_date)}` : "Awaiting reply"} alert={!!quote.expiry_date && quote.expiry_date < t} />
+                        <QueueItem key={quote.id} to={`/quotations/${quote.id}`} title={`${quote.ref} · ${clientLabel(quote.clients)}`} subtitle={money(quote.quotation_totals?.total, quote.currency)} note={quote.expiry_date ? `${quote.expiry_date < t ? "منتهي الصلاحية" : "ينتهي"} · ${date(quote.expiry_date)}` : "بانتظار الرد"} alert={!!quote.expiry_date && quote.expiry_date < t} />
                       ))}
                     </ul>
-                  ) : <p className="text-sm text-muted">No sent quotations awaiting a reply.</p>}
+                  ) : <p className="text-sm text-muted">لا توجد عروض مرسلة بانتظار الرد.</p>}
                 </Section>
               </div>
 
-              <Section title={`Open inquiries (${recent.length})`} actions={<Link to="/leads" className="os-text-link">All leads →</Link>}>
+              <Section title={`الطلبات المفتوحة (${recent.length})`} actions={<Link to="/leads" className="os-text-link">كل الطلبات ←</Link>}>
                 {recent.length === 0 ? (
-                  <p className="text-sm text-muted">No inquiries yet.</p>
+                  <p className="text-sm text-muted">لا توجد طلبات بعد.</p>
                 ) : (
                   <ul className="space-y-3">
                     {recent.slice(0, 5).map((l) => (
@@ -113,27 +113,27 @@ export function Dashboard() {
 
               <div className="grid gap-3 md:grid-cols-2">
                 <Card className="p-5">
-                  <p className="text-xs text-muted">Received this month</p>
+                  <p className="text-xs text-muted">المبالغ المستلمة هذا الشهر</p>
                   <p className="mt-1 text-2xl font-semibold">{moneyMap(thisMonth)}</p>
                 </Card>
                 <Card className="p-5">
-                  <p className="text-xs text-muted">Outstanding on projects</p>
+                  <p className="text-xs text-muted">المبالغ المتبقية على المشاريع</p>
                   <p className={`mt-1 text-2xl font-semibold ${outstanding.size ? "text-warning" : ""}`}>{moneyMap(outstanding)}</p>
                 </Card>
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <Section title="Open leads by status">
+                <Section title="الطلبات المفتوحة حسب الحالة">
                   <Bars data={Object.entries(LEAD_STATUSES).filter(([k]) => !["won", "lost"].includes(k)).map(([k, label]) => [label, byStatus[k as LeadStatus] ?? 0])} />
                 </Section>
 
-                <Section title="Leads by source (last 30 days)">
+                <Section title="مصادر الطلبات خلال آخر ٣٠ يومًا">
                   <Bars data={Object.entries(SOURCES).map(([k, label]) => [label, bySource[k as LeadSource] ?? 0])} />
                 </Section>
 
-                <Section title="Revenue received (last 6 months)">
+                <Section title="المبالغ المستلمة خلال آخر ٦ شهور">
                   {months.every((m) => !m.total.size) ? (
-                    <p className="text-sm text-muted">No payments recorded yet.</p>
+                    <p className="text-sm text-muted">لا توجد دفعات مسجّلة بعد.</p>
                   ) : (
                     <ul className="space-y-2 text-sm">
                       {months.map((m) => (
@@ -146,9 +146,9 @@ export function Dashboard() {
                   )}
                 </Section>
 
-                <Section title="Active projects" actions={<Link to="/projects" className="text-xs text-muted hover:text-fg">All →</Link>}>
+                <Section title="المشاريع الجارية" actions={<Link to="/projects" className="text-xs text-muted hover:text-fg">عرض الكل ←</Link>}>
                   {active.length === 0 ? (
-                    <p className="text-sm text-muted">No active projects.</p>
+                    <p className="text-sm text-muted">لا توجد مشاريع جارية.</p>
                   ) : (
                     <ul className="space-y-2 text-sm">
                       {activeByDeadline.slice(0, 6).map((p) => (
@@ -157,7 +157,7 @@ export function Dashboard() {
                             {p.name}
                           </Link>
                           <span className={`shrink-0 text-xs ${p.due_date && p.due_date < t ? "text-accent" : "text-muted"}`}>
-                            {p.due_date ? `Due ${date(p.due_date)}` : money(p.budget, p.currency)}
+                            {p.due_date ? `موعد التسليم ${date(p.due_date)}` : money(p.budget, p.currency)}
                           </span>
                         </li>
                       ))}
@@ -199,7 +199,7 @@ function monthly(payments: { amount: number; currency: Currency; paid_on: string
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     out.push({
       key,
-      label: d.toLocaleDateString("en-GB", { month: "long", year: "numeric" }),
+      label: d.toLocaleDateString("ar-EG", { month: "long", year: "numeric" }),
       total: sumByCurrency(payments.filter((p) => p.paid_on.startsWith(key))),
     });
     d.setMonth(d.getMonth() - 1);
@@ -212,14 +212,14 @@ function Kpi({ to, label, value, hint, accent }: { to: string; label: string; va
     <Link to={to} className="block rounded-card border border-line/60 bg-surface p-5 transition hover:border-line">
       <p className="text-xs text-muted">{label}</p>
       <p className={`mt-1 text-3xl font-semibold ${accent ? "text-accent" : ""}`}>{value}</p>
-      <p className="mt-1 truncate text-xs text-muted">{hint}</p>
+      <p className="mt-1 text-xs text-muted">{hint}</p>
     </Link>
   );
 }
 
 function Bars({ data }: { data: [string, number][] }) {
   const max = Math.max(1, ...data.map(([, n]) => n));
-  if (data.every(([, n]) => n === 0)) return <p className="text-sm text-muted">No data yet.</p>;
+  if (data.every(([, n]) => n === 0)) return <p className="text-sm text-muted">لا توجد بيانات بعد.</p>;
   return (
     <ul className="space-y-2.5">
       {data.map(([label, n]) => (
@@ -228,7 +228,7 @@ function Bars({ data }: { data: [string, number][] }) {
           <span className="h-2 overflow-hidden rounded-full bg-surface-2">
             <span className="block h-full rounded-full bg-accent" style={{ width: `${(n / max) * 100}%` }} />
           </span>
-          <span className="text-right tabular-nums">{n}</span>
+          <span className="text-end tabular-nums">{n}</span>
         </li>
       ))}
     </ul>

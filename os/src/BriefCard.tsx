@@ -35,7 +35,7 @@ export function parseBrief(text: string | null | undefined): Block[] {
 /** Readable answers: one card per section, label on the side, value next to it. */
 export function BriefAnswers({ brief }: { brief: string | null | undefined }) {
   const blocks = parseBrief(brief);
-  if (!blocks.length) return <p className="text-sm text-muted">No details were written.</p>;
+  if (!blocks.length) return <p className="text-sm text-muted">لا توجد تفاصيل.</p>;
   return (
     <div dir="rtl" className="grid gap-3 md:grid-cols-2">
       {blocks.map((b, i) => (
@@ -63,7 +63,7 @@ export function InquiryItem({ lead, defaultOpen = false }: { lead: Lead; default
   return (
     <li className="rounded-card border border-line/60 bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
-        <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-left" aria-expanded={open}>
+        <button type="button" onClick={() => setOpen(!open)} className="min-w-0 flex-1 text-start" aria-expanded={open}>
           <p className="truncate font-medium">{clientLabel(c)}</p>
           <p className="mt-0.5 truncate text-xs text-muted">
             {lead.ref} · {SOURCES[lead.source]} · {date(lead.date)}
@@ -73,27 +73,27 @@ export function InquiryItem({ lead, defaultOpen = false }: { lead: Lead; default
         <div className="flex flex-wrap items-center gap-2 text-xs">
           {wa && (
             <a href={wa} target="_blank" rel="noopener noreferrer" className="rounded-full border border-line px-3 py-1.5 hover:border-fg/60">
-              WhatsApp
+              واتساب
             </a>
           )}
           {c?.email && (
             <a href={`mailto:${c.email}`} className="rounded-full border border-line px-3 py-1.5 hover:border-fg/60">
-              Email
+              البريد الإلكتروني
             </a>
           )}
           <Link to={`/leads?open=${lead.id}`} className="rounded-full border border-line px-3 py-1.5 hover:border-fg/60">
-            Open lead
+            فتح الطلب
           </Link>
           <button type="button" onClick={() => setOpen(!open)} className="rounded-full bg-surface-2 px-3 py-1.5 hover:brightness-125">
-            {open ? "Hide" : "Show answers"}
+            {open ? "إخفاء" : "عرض الإجابات"}
           </button>
         </div>
       </div>
       {open && (
         <div className="border-t border-line/50 p-4">
-          <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm" dir="ltr">
-            {c?.phone && <span><span className="text-muted">Phone </span>{c.phone}</span>}
-            {c?.email && <span><span className="text-muted">Email </span>{c.email}</span>}
+          <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+            {c?.phone && <span><span className="text-muted">الهاتف </span><bdi dir="ltr">{c.phone}</bdi></span>}
+            {c?.email && <span><span className="text-muted">البريد الإلكتروني </span><bdi dir="ltr">{c.email}</bdi></span>}
           </div>
           <BriefAnswers brief={lead.brief} />
         </div>

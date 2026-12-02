@@ -27,12 +27,12 @@ export function FollowUps() {
       open: open as FollowUp[],
       done: done as FollowUp[],
       fields: [
-        { name: "title", label: "What to do", required: true, full: true },
-        { name: "due_date", label: "Due", type: "date", required: true },
-        { name: "client_id", label: "Client", type: "select", options: clients },
-        { name: "lead_id", label: "Lead", type: "select", options: leads.map((l) => ({ value: l.id, label: label(l) })) },
-        { name: "quotation_id", label: "Quotation", type: "select", options: quotes.map((q) => ({ value: q.id, label: label(q) })) },
-        { name: "note", label: "Note", type: "textarea" },
+        { name: "title", label: "المطلوب", required: true, full: true },
+        { name: "due_date", label: "الموعد", type: "date", required: true },
+        { name: "client_id", label: "العميل", type: "select", options: clients },
+        { name: "lead_id", label: "الطلب", type: "select", options: leads.map((l) => ({ value: l.id, label: label(l) })) },
+        { name: "quotation_id", label: "عرض السعر", type: "select", options: quotes.map((q) => ({ value: q.id, label: label(q) })) },
+        { name: "note", label: "ملاحظة", type: "textarea" },
       ] as FieldDef[],
     };
   });
@@ -63,25 +63,25 @@ export function FollowUps() {
   return (
     <>
       <PageHeader
-        title="Follow-ups"
-        sub="In-app reminders. Check this page (or the dashboard) daily — no push notifications are sent."
-        actions={<Button kind="primary" onClick={() => setEditing({ due_date: today(1) })}>+ New follow-up</Button>}
+        title="المتابعات"
+        sub="راجع مواعيد المتابعة من هذه الصفحة أو من لوحة الاستديو."
+        actions={<Button kind="primary" onClick={() => setEditing({ due_date: today(1) })}>+ متابعة جديدة</Button>}
       />
       <Async state={state}>
         {({ open, done }) => {
           const t = today();
           const groups = [
-            ["Overdue", open.filter((f) => f.due_date < t)],
-            ["Today", open.filter((f) => f.due_date === t)],
-            ["Upcoming", open.filter((f) => f.due_date > t)],
+            ["متأخر", open.filter((f) => f.due_date < t)],
+            ["اليوم", open.filter((f) => f.due_date === t)],
+            ["قادمة", open.filter((f) => f.due_date > t)],
           ] as const;
           return (
             <div className="space-y-8">
-              {open.length === 0 && <Empty title="All caught up" hint="New inquiries and sent quotations add follow-ups here automatically." />}
+              {open.length === 0 && <Empty title="لا توجد متابعات مفتوحة" hint="تُضاف متابعات الطلبات الجديدة وعروض الأسعار المرسلة تلقائيًا." />}
               {groups.map(([title, list]) =>
                 list.length ? (
                   <section key={title}>
-                    <h2 className={`mb-3 text-sm font-semibold uppercase tracking-wide ${title === "Overdue" ? "text-accent" : "text-muted"}`}>
+                    <h2 className={`mb-3 text-sm font-semibold uppercase tracking-wide ${title === "متأخر" ? "text-accent" : "text-muted"}`}>
                       {title} ({list.length})
                     </h2>
                     <div className="space-y-2">
@@ -94,7 +94,7 @@ export function FollowUps() {
               )}
               <section>
                 <button type="button" onClick={() => setShowDone((v) => !v)} className="text-sm text-muted hover:text-fg">
-                  {showDone ? "Hide" : "Show"} recently completed ({done.length})
+                  {showDone ? "إخفاء" : "عرض"} المتابعات المكتملة مؤخرًا ({done.length})
                 </button>
                 {showDone && (
                   <div className="mt-3 space-y-2 opacity-70">
@@ -108,7 +108,7 @@ export function FollowUps() {
           );
         }}
       </Async>
-      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "Edit follow-up" : "New follow-up"}>
+      <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? "تعديل المتابعة" : "متابعة جديدة"}>
         {editing && state.data && (
           <RecordForm
             fields={state.data.fields}
@@ -135,7 +135,7 @@ function Item({ f, onEdit, onUpdate }: { f: FollowUp; onEdit: () => void; onUpda
       <input
         type="checkbox"
         checked={!!f.done_at}
-        aria-label={`Mark "${f.title}" done`}
+        aria-label={`تمت متابعة «${f.title}»`}
         className="h-4 w-4 accent-[var(--yr-accent)]"
         onChange={(e) => onUpdate({ done_at: e.target.checked ? new Date().toISOString() : null })}
       />
@@ -160,17 +160,17 @@ function Item({ f, onEdit, onUpdate }: { f: FollowUp; onEdit: () => void; onUpda
         <div className="flex flex-wrap gap-1">
           {wa && (
             <a href={wa} target="_blank" rel="noreferrer">
-              <Button small kind="ghost">WhatsApp</Button>
+              <Button small kind="ghost">واتساب</Button>
             </a>
           )}
           <Button small kind="ghost" onClick={() => onUpdate({ due_date: today(1) })}>
-            Tomorrow
+            غدًا
           </Button>
           <Button small kind="ghost" onClick={() => onUpdate({ due_date: today(3) })}>
-            +3 days
+            بعد ٣ أيام
           </Button>
           <Button small onClick={onEdit}>
-            Edit
+            تعديل
           </Button>
         </div>
       )}

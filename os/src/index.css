@@ -16,8 +16,15 @@
   --radius-card: var(--yr-radius);
 }
 
+@font-face {
+  font-family: "Thmanyah Display";
+  src: url("/fonts/thmanyah-serif-display-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
 html {
-  color-scheme: dark;
+  color-scheme: only light;
 }
 body {
   background: var(--yr-bg);
@@ -40,7 +47,7 @@ body {
   border-color: var(--yr-accent);
 }
 .input::placeholder {
-  color: color-mix(in srgb, var(--yr-muted) 60%, transparent);
+  color: var(--yr-muted);
 }
 select.input {
   appearance: auto;
@@ -51,15 +58,16 @@ select.input {
   outline-offset: 2px;
 }
 
-.os-workspace {
-  --yr-bg: #191519;
-  --yr-surface: #211b20;
-  --yr-surface-2: #30262d;
-  --yr-fg: #faf2ec;
-  --yr-muted: #c9b9bd;
-  --yr-border: #483b44;
-  background: var(--yr-bg);
-  color: var(--yr-fg);
+.os-workspace h1,
+.os-signin h1,
+.os-inquiry[lang="ar"] h1 {
+  font-family: var(--yr-display);
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.input:is([type="email"], [type="tel"], [type="password"], [type="url"], [type="number"]) {
+  direction: ltr;
 }
 
 .os-sidebar { position: sticky; top: 0; height: 100dvh; overflow-y: auto; flex-direction: column; gap: 24px; border-inline-end: 1px solid var(--yr-border); background: var(--yr-surface); padding: 22px 15px; }
@@ -67,14 +75,14 @@ select.input {
 .os-main { width: 100%; max-width: 1400px; min-width: 0; margin-inline: auto; padding: clamp(16px, 4vw, 42px); }
 .os-nav-link { display: block; border-radius: 10px; min-height: 40px; padding: 10px; color: var(--yr-muted); font-size: .875rem; }
 .os-nav-link:hover, .os-nav-link[aria-current="page"] { background: var(--yr-surface-2); color: var(--yr-fg); }
-.os-nav-link[aria-current="page"] { box-shadow: inset 3px 0 var(--yr-accent); font-weight: 650; }
+.os-nav-link[aria-current="page"] { border-inline-start: 3px solid var(--yr-accent); background: color-mix(in srgb, var(--yr-accent) 9%, var(--yr-surface)); color: var(--yr-accent); font-weight: 700; }
 .os-skip { position: fixed; z-index: 40; inset-inline-start: 12px; top: 12px; transform: translateY(-200%); border-radius: 10px; background: var(--yr-surface); padding: 10px 14px; }
 .os-skip:focus { transform: none; }
-.os-drawer { position: fixed; inset: 0 auto 0 0; width: min(87vw, 330px); max-width: none; max-height: none; height: 100dvh; margin: 0; padding: 20px; overflow-y: auto; background: var(--yr-surface); color: var(--yr-fg); border-inline-end: 1px solid var(--yr-border); }
-.os-drawer::backdrop { background: #000a; }
+.os-drawer { position: fixed; inset-block: 0; inset-inline: 0 auto; width: min(87vw, 330px); max-width: none; max-height: none; height: 100dvh; margin: 0; padding: 20px; overflow-y: auto; background: var(--yr-surface); color: var(--yr-fg); border-inline-end: 1px solid var(--yr-border); }
+.os-drawer::backdrop { background: #3b1a1e80; }
 .os-drawer nav { margin-bottom: 24px; }
 
-.os-dashboard-hero { padding: clamp(18px, 4vw, 32px); border: 1px solid var(--yr-border); border-radius: 20px; background: linear-gradient(116deg, #2b1e28, var(--yr-surface) 74%); }
+.os-dashboard-hero { padding: clamp(18px, 4vw, 32px); border: 1px solid var(--yr-border); border-radius: 20px; background: linear-gradient(248deg, #ead7ce, var(--yr-surface) 76%); }
 .os-action { display: inline-flex; align-items: center; min-height: 42px; padding: 8px 14px; border: 1px solid var(--yr-border); border-radius: 10px; white-space: nowrap; font-size: .875rem; font-weight: 600; }
 .os-action:hover { background: var(--yr-surface-2); }
 .os-action-primary { color: var(--yr-accent-fg); background: var(--yr-accent); border-color: var(--yr-accent); }
@@ -85,7 +93,7 @@ select.input {
 .os-queue-link { display: grid; min-height: 56px; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 9px 3px; font-size: .875rem; }
 .os-queue-link:hover { color: var(--yr-fg); background: var(--yr-surface-2); }
 .os-queue-note { max-width: 9rem; font-size: .75rem; text-align: end; }
-.os-signin { background: radial-gradient(ellipse at 80% 25%, #33212b, var(--yr-bg) 50%); }
+.os-signin { background: radial-gradient(ellipse at 75% 22%, #ead7ce, var(--yr-bg) 61%); }
 
 /* Quotation document: printed on white paper. */
 @media print {

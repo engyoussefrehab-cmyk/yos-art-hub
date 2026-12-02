@@ -90,17 +90,17 @@ export function Templates() {
   return (
     <>
       <PageHeader
-        title="Message templates"
-        sub="Pick a template and a client — placeholders fill in, then copy or open WhatsApp."
+        title="قوالب الرسائل"
+        sub="اختر قالبًا وعميلًا لتعبئة البيانات، ثم انسخ الرسالة أو افتح واتساب."
         actions={
           <Button
             onClick={async () => {
-              const t = await must(supabase.from("templates").insert({ name: "New template", body: "Hi {{client_name}},\n", sort: 99 }).select().single());
+              const t = await must(supabase.from("templates").insert({ name: "قالب جديد", body: "مرحبًا {{client_name}}،\n", sort: 99 }).select().single());
               await state.reload();
               setSelected(t.id);
             }}
           >
-            + New template
+            + قالب جديد
           </Button>
         }
       />
@@ -113,7 +113,7 @@ export function Templates() {
                   key={t.id}
                   type="button"
                   onClick={() => setSelected(t.id)}
-                  className={`shrink-0 rounded-lg px-3 py-2 text-left text-sm ${t.id === selected ? "bg-surface text-fg" : "text-muted hover:text-fg"}`}
+                  className={`shrink-0 rounded-lg px-3 py-2 text-start text-sm ${t.id === selected ? "bg-surface text-fg" : "text-muted hover:text-fg"}`}
                 >
                   {t.name}
                 </button>
@@ -122,10 +122,10 @@ export function Templates() {
             {tpl && (
               <div className="grid gap-5 xl:grid-cols-2">
                 <Card className="p-5">
-                  <input className="input mb-3 font-medium" value={name} onChange={(e) => (setName(e.target.value), setSaved(false))} aria-label="Template name" />
-                  <textarea className="input min-h-56 font-mono text-[13px]" value={body} onChange={(e) => (setBody(e.target.value), setSaved(false))} aria-label="Template text" />
+                  <input className="input mb-3 font-medium" value={name} onChange={(e) => (setName(e.target.value), setSaved(false))} aria-label="اسم القالب" />
+                  <textarea dir="auto" className="input min-h-56 text-sm" value={body} onChange={(e) => (setBody(e.target.value), setSaved(false))} aria-label="نص القالب" />
                   <p className="mt-2 text-xs text-muted">
-                    Placeholders: {PLACEHOLDERS.map((p) => `{{${p}}}`).join("  ")}
+                    حقول التعبئة {PLACEHOLDERS.map((p) => `{{${p}}}`).join("  ")}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     <Button
@@ -133,47 +133,47 @@ export function Templates() {
                       small
                       disabled={saved}
                       onClick={async () => {
-                        await must(supabase.from("templates").update({ name: name.trim() || "Untitled", body }).eq("id", tpl.id));
+                        await must(supabase.from("templates").update({ name: name.trim() || "بدون عنوان", body }).eq("id", tpl.id));
                         setSaved(true);
                         state.reload();
                       }}
                     >
-                      {saved ? "Saved" : "Save template"}
+                      {saved ? "تم الحفظ" : "حفظ القالب"}
                     </Button>
                     <Button
                       small
                       kind="danger"
                       onClick={async () => {
-                        if (!confirmDelete(`template "${tpl.name}"`)) return;
+                        if (!confirmDelete(`قالب «${tpl.name}»`)) return;
                         await must(supabase.from("templates").delete().eq("id", tpl.id));
                         setSelected(null);
                         state.reload();
                       }}
                     >
-                      Delete
+                      حذف
                     </Button>
                   </div>
                 </Card>
                 <Card className="p-5">
                   <div className="grid gap-2 sm:grid-cols-3">
-                    <select className="input" value={clientId} onChange={(e) => (setClientId(e.target.value), setQuoteId(""), setProjectId(""))} aria-label="Client">
-                      <option value="">Client…</option>
+                    <select className="input" value={clientId} onChange={(e) => (setClientId(e.target.value), setQuoteId(""), setProjectId(""))} aria-label="العميل">
+                      <option value="">اختر العميل…</option>
                       {ctx.clients.map((c) => (
                         <option key={c.id} value={c.id}>
                           {clientLabel(c)}
                         </option>
                       ))}
                     </select>
-                    <select className="input" value={quoteId} onChange={(e) => setQuoteId(e.target.value)} aria-label="Quotation" disabled={!clientId}>
-                      <option value="">Quotation…</option>
+                    <select className="input" value={quoteId} onChange={(e) => setQuoteId(e.target.value)} aria-label="عرض السعر" disabled={!clientId}>
+                      <option value="">اختر عرض السعر…</option>
                       {ctx.quotes.filter((q) => q.client_id === clientId).map((q) => (
                         <option key={q.id} value={q.id}>
                           {q.ref}
                         </option>
                       ))}
                     </select>
-                    <select className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="Project" disabled={!clientId}>
-                      <option value="">Project…</option>
+                    <select className="input" value={projectId} onChange={(e) => setProjectId(e.target.value)} aria-label="المشروع" disabled={!clientId}>
+                      <option value="">اختر المشروع…</option>
                       {ctx.projects.filter((p) => p.client_id === clientId).map((p) => (
                         <option key={p.id} value={p.id}>
                           {p.name}
@@ -182,12 +182,12 @@ export function Templates() {
                     </select>
                   </div>
                   <div className="mt-4 min-h-40 whitespace-pre-wrap rounded-xl border border-line/50 bg-bg p-4 text-sm">{preview}</div>
-                  {/\{\{\w+\}\}/.test(preview) && <p className="mt-2 text-xs text-warning">Some placeholders are still empty — pick a client, quotation or project.</p>}
+                  {/\{\{\w+\}\}/.test(preview) && <p className="mt-2 text-xs text-warning">بعض الحقول فارغة. اختر العميل أو عرض السعر أو المشروع لتعبئتها.</p>}
                   <div className="mt-4 flex flex-wrap gap-2">
-                    <CopyButton text={preview} label="Copy message" />
+                    <CopyButton text={preview} label="نسخ الرسالة" />
                     {wa && (
                       <a href={wa} target="_blank" rel="noreferrer">
-                        <Button small>Open in WhatsApp</Button>
+                        <Button small>فتح واتساب</Button>
                       </a>
                     )}
                   </div>

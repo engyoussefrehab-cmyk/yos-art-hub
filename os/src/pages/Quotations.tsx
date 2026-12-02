@@ -24,16 +24,16 @@ export function Quotations() {
   );
   return (
     <>
-      <PageHeader title="Quotations" actions={<Link to="/quotations/new"><Button kind="primary">+ New quotation</Button></Link>} />
+      <PageHeader title="عروض الأسعار" actions={<Link to="/quotations/new"><Button kind="primary">+ عرض سعر جديد</Button></Link>} />
       <div className="mb-4 flex flex-wrap gap-2">
-        <SearchInput value={q} onChange={setQ} placeholder="Search client, ref, title" />
+        <SearchInput value={q} onChange={setQ} placeholder="ابحث بالعميل أو الرقم أو العنوان" />
         <select className="input w-auto" value={status} onChange={(e) => {
           const next = new URLSearchParams(filters);
           if (e.target.value) next.set("status", e.target.value);
           else next.delete("status");
           setFilters(next, { replace: true });
-        }} aria-label="Status">
-          <option value="">All statuses</option>
+        }} aria-label="الحالة">
+          <option value="">كل الحالات</option>
           {options(QUOTATION_STATUSES).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -47,10 +47,10 @@ export function Quotations() {
           const rows = all.filter(
             (x) => (!status || x.status === status) && (!term || [x.ref, x.title, x.clients?.name, x.clients?.brand].some((v) => v?.toLowerCase().includes(term))),
           );
-          if (!all.length) return <Empty title="No quotations yet" hint="Create one from a lead or start here." />;
-          if (!rows.length) return <Empty title="No quotations match" />;
+          if (!all.length) return <Empty title="لا توجد عروض أسعار بعد" hint="أنشئ عرض سعر من أي طلب أو من هنا." />;
+          if (!rows.length) return <Empty title="لا توجد عروض مطابقة للبحث" />;
           return (
-            <Table head={["Ref", "Client", "Title", "Total", "Issued", "Expires", "Status"]}>
+            <Table head={["الرقم المرجعي", "العميل", "العنوان", "الإجمالي", "صدر بتاريخ", "ينتهي", "الحالة"]}>
               {rows.map((x) => {
                 const lapsed = x.status === "sent" && x.expiry_date && x.expiry_date < today();
                 return (
@@ -67,7 +67,7 @@ export function Quotations() {
                     <td className={lapsed ? "text-accent" : "text-muted"}>{date(x.expiry_date)}</td>
                     <td>
                       <Badge value={x.status} label={QUOTATION_STATUSES[x.status]} />
-                      {lapsed && <div className="mt-1 text-xs text-accent">Past expiry</div>}
+                      {lapsed && <div className="mt-1 text-xs text-accent">انتهت الصلاحية</div>}
                     </td>
                   </tr>
                 );
@@ -172,9 +172,9 @@ export function QuotationEditor() {
 
   /** Saves the quotation and its items. Returns the quotation id. */
   const save = async (): Promise<string> => {
-    if (!draft.client_id) throw new Error("Choose a client.");
+    if (!draft.client_id) throw new Error("اختر عميلًا.");
     const clean = items.filter((i) => i.description.trim());
-    if (!clean.length) throw new Error("Add at least one line item.");
+    if (!clean.length) throw new Error("أضف بندًا واحدًا على الأقل.");
     const row = {
       client_id: draft.client_id,
       lead_id: draft.lead_id || null,
@@ -238,18 +238,18 @@ export function QuotationEditor() {
   return (
     <>
       <PageHeader
-        title={draft.ref ? `Quotation ${draft.ref}` : "New quotation"}
+        title={draft.ref ? `عرض السعر ${draft.ref}` : "عرض سعر جديد"}
         sub={
           <span className="inline-flex items-center gap-2">
             <Badge value={draft.status} label={QUOTATION_STATUSES[draft.status]} />
-            {dirty && <span className="text-warning">Unsaved changes</span>}
+            {dirty && <span className="text-warning">تعديلات غير محفوظة</span>}
           </span>
         }
         actions={
           <>
             {draft.id && !dirty && (
               <Link to={`/quotations/${draft.id}/print`} target="_blank">
-                <Button>PDF / Print</Button>
+                <Button>طباعة أو حفظ PDF</Button>
               </Link>
             )}
             {!locked && (
@@ -263,7 +263,7 @@ export function QuotationEditor() {
                   })
                 }
               >
-                {busy ? "Saving…" : "Save"}
+                {busy ? "جارٍ الحفظ…" : "حفظ"}
               </Button>
             )}
           </>
@@ -272,10 +272,10 @@ export function QuotationEditor() {
 
       {locked && (
         <Card className="mb-5 flex flex-wrap items-center justify-between gap-3 border-success/50 p-4 text-sm">
-          <span>Accepted — this quotation is locked.</span>
+          <span>تم قبول العرض وأُغلق للتعديل.</span>
           {projectId && (
             <Link to={`/projects/${projectId}`}>
-              <Button small>Open project →</Button>
+              <Button small>افتح المشروع ←</Button>
             </Link>
           )}
         </Card>
@@ -283,11 +283,11 @@ export function QuotationEditor() {
 
       <fieldset disabled={locked || busy} className="grid gap-5 lg:grid-cols-3">
         <div className="space-y-5 lg:col-span-2">
-          <Section title="Client">
+          <Section title="العميل">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Labeled label="Client *">
+              <Labeled label="العميل *">
                 <select className="input" value={draft.client_id} onChange={(e) => (set("client_id", e.target.value), set("lead_id", null))}>
-                  <option value="">Choose…</option>
+                  <option value="">اختر…</option>
                   {refs.data.clients.map((c) => (
                     <option key={c.value} value={c.value}>
                       {c.label}
@@ -295,29 +295,29 @@ export function QuotationEditor() {
                   ))}
                 </select>
               </Labeled>
-              <Labeled label="Linked lead">
+              <Labeled label="الطلب المرتبط">
                 <select className="input" value={draft.lead_id ?? ""} onChange={(e) => set("lead_id", e.target.value || null)}>
                   <option value="">—</option>
                   {(leads.data ?? []).map((l) => (
                     <option key={l.id} value={l.id}>
-                      {l.ref} · {l.requested_service ?? "Inquiry"}
+                      {l.ref} · {l.requested_service ?? "طلب مشروع"}
                     </option>
                   ))}
                 </select>
               </Labeled>
-              <Labeled label="Title (optional)" full>
-                <input className="input" value={draft.title ?? ""} onChange={(e) => set("title", e.target.value)} placeholder="e.g. Nook Café — Visual identity" />
+              <Labeled label="العنوان (اختياري)" full>
+                <input className="input" value={draft.title ?? ""} onChange={(e) => set("title", e.target.value)} placeholder="مثال: الهوية البصرية لمقهى" />
               </Labeled>
             </div>
           </Section>
 
           <Section
-            title="Line items"
+            title="بنود العرض"
             actions={
               <select
                 className="input w-auto py-1 text-xs"
                 value=""
-                aria-label="Add from service"
+                aria-label="إضافة من الخدمات"
                 onChange={(e) => {
                   const s = refs.data!.services.find((x) => x.id === e.target.value);
                   if (!s) return;
@@ -331,7 +331,7 @@ export function QuotationEditor() {
                   setDirty(true);
                 }}
               >
-                <option value="">+ Add from service…</option>
+                <option value="">+ أضف من الخدمات…</option>
                 {refs.data.services.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -344,39 +344,39 @@ export function QuotationEditor() {
             <div className="space-y-3">
               {items.map((it, i) => (
                 <div key={i} className="rounded-xl border border-line/50 p-3">
-                  <div className="grid grid-cols-[1fr_5rem_7rem_auto] items-start gap-2">
-                    <input className="input" placeholder="Description" value={it.description} onChange={(e) => setItem(i, { description: e.target.value })} aria-label="Description" />
-                    <input className="input" type="number" min="0.01" step="0.01" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value as unknown as number })} aria-label="Quantity" />
-                    <input className="input" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, { unit_price: e.target.value as unknown as number })} aria-label="Unit price" />
-                    <button type="button" aria-label="Remove line" onClick={() => (setItems((l) => l.filter((_, j) => j !== i)), setDirty(true))} className="px-2 py-2 text-muted hover:text-accent">
+                  <div className="grid grid-cols-[minmax(0,1fr)_3.25rem_4rem_auto] sm:grid-cols-[minmax(0,1fr)_5rem_7rem_auto] items-start gap-2">
+                    <input className="input" placeholder="الوصف" value={it.description} onChange={(e) => setItem(i, { description: e.target.value })} aria-label="الوصف" />
+                    <input className="input" type="number" min="0.01" step="0.01" value={it.quantity} onChange={(e) => setItem(i, { quantity: e.target.value as unknown as number })} aria-label="الكمية" />
+                    <input className="input" type="number" min="0" step="0.01" value={it.unit_price} onChange={(e) => setItem(i, { unit_price: e.target.value as unknown as number })} aria-label="سعر الوحدة" />
+                    <button type="button" aria-label="حذف البند" onClick={() => (setItems((l) => l.filter((_, j) => j !== i)), setDirty(true))} className="px-2 py-2 text-muted hover:text-accent">
                       ×
                     </button>
                   </div>
-                  <textarea className="input mt-2 text-xs" rows={2} placeholder="Details / deliverables (optional)" value={it.details ?? ""} onChange={(e) => setItem(i, { details: e.target.value })} aria-label="Details" />
-                  <p className="mt-1 text-right text-xs text-muted">Line total: {money(calcTotals([it], "amount", 0, 0).subtotal, draft.currency)}</p>
+                  <textarea className="input mt-2 text-xs" rows={2} placeholder="التفاصيل أو التسليمات (اختياري)" value={it.details ?? ""} onChange={(e) => setItem(i, { details: e.target.value })} aria-label="التفاصيل" />
+                  <p className="mt-1 text-end text-xs text-muted">إجمالي البند {money(calcTotals([it], "amount", 0, 0).subtotal, draft.currency)}</p>
                 </div>
               ))}
               <Button small onClick={() => (setItems((l) => [...l, emptyItem(l.length + 1)]), setDirty(true))}>
-                + Add line
+                + أضف بندًا
               </Button>
             </div>
           </Section>
 
-          <Section title="Terms">
+          <Section title="الشروط">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Labeled label="Issue date">
+              <Labeled label="تاريخ الإصدار">
                 <input className="input" type="date" value={draft.issue_date} onChange={(e) => set("issue_date", e.target.value)} />
               </Labeled>
-              <Labeled label="Valid until">
+              <Labeled label="صالح حتى">
                 <input className="input" type="date" value={draft.expiry_date ?? ""} onChange={(e) => set("expiry_date", e.target.value)} />
               </Labeled>
-              <Labeled label="Delivery time">
-                <input className="input" value={draft.delivery_time ?? ""} onChange={(e) => set("delivery_time", e.target.value)} placeholder="e.g. 3–4 weeks" />
+              <Labeled label="مدة التسليم">
+                <input className="input" value={draft.delivery_time ?? ""} onChange={(e) => set("delivery_time", e.target.value)} placeholder="مثال: ٣ إلى ٤ أسابيع" />
               </Labeled>
-              <Labeled label="Payment terms">
+              <Labeled label="شروط الدفع">
                 <input className="input" value={draft.payment_terms ?? ""} onChange={(e) => set("payment_terms", e.target.value)} />
               </Labeled>
-              <Labeled label="Notes & terms (shown on the PDF)" full>
+              <Labeled label="الملاحظات والشروط (تظهر في ملف PDF)" full>
                 <textarea className="input" rows={4} value={draft.notes ?? ""} onChange={(e) => set("notes", e.target.value)} />
               </Labeled>
             </div>
@@ -384,9 +384,9 @@ export function QuotationEditor() {
         </div>
 
         <div className="space-y-5">
-          <Section title="Pricing">
+          <Section title="التسعير">
             <div className="space-y-4">
-              <Labeled label="Currency">
+              <Labeled label="العملة">
                 <select className="input" value={draft.currency} onChange={(e) => set("currency", e.target.value as Currency)}>
                   {CURRENCIES.map((c) => (
                     <option key={c}>{c}</option>
@@ -394,42 +394,42 @@ export function QuotationEditor() {
                 </select>
               </Labeled>
               <div className="grid grid-cols-[1fr_auto] gap-2">
-                <Labeled label="Discount">
+                <Labeled label="الخصم">
                   <input className="input" type="number" min="0" step="0.01" value={draft.discount_value} onChange={(e) => set("discount_value", e.target.value as unknown as number)} />
                 </Labeled>
-                <Labeled label="Type">
+                <Labeled label="النوع">
                   <select className="input" value={draft.discount_type} onChange={(e) => set("discount_type", e.target.value as "amount" | "percent")}>
                     <option value="amount">{draft.currency}</option>
                     <option value="percent">%</option>
                   </select>
                 </Labeled>
               </div>
-              <Labeled label="Tax (%)">
+              <Labeled label="الضريبة (٪)">
                 <input className="input" type="number" min="0" max="100" step="0.01" value={draft.tax_rate} onChange={(e) => set("tax_rate", e.target.value as unknown as number)} />
               </Labeled>
             </div>
             <dl className="mt-5 space-y-1.5 border-t border-line/60 pt-4 text-sm">
-              <Row k="Subtotal" v={money(totals.subtotal, draft.currency)} />
-              {totals.discount > 0 && <Row k="Discount" v={`− ${money(totals.discount, draft.currency)}`} />}
-              {totals.tax > 0 && <Row k={`Tax ${Number(draft.tax_rate)}%`} v={money(totals.tax, draft.currency)} />}
+              <Row k="المجموع الفرعي" v={money(totals.subtotal, draft.currency)} />
+              {totals.discount > 0 && <Row k="الخصم" v={`− ${money(totals.discount, draft.currency)}`} />}
+              {totals.tax > 0 && <Row k={`الضريبة ${Number(draft.tax_rate)}%`} v={money(totals.tax, draft.currency)} />}
               <div className="flex justify-between pt-2 text-lg font-semibold">
-                <dt>Total</dt>
+                <dt>الإجمالي</dt>
                 <dd>{money(totals.total, draft.currency)}</dd>
               </div>
             </dl>
           </Section>
 
           {!locked && (
-            <Section title="Status">
-              <p className="mb-3 text-xs text-muted">Change the status yourself after you send or hear back — nothing is sent automatically.</p>
+            <Section title="الحالة">
+              <p className="mb-3 text-xs text-muted">حدّث حالة العرض بعد إرساله أو بعد وصول ردّ العميل.</p>
               <div className="flex flex-wrap gap-2">
-                {draft.status !== "sent" && <Button small onClick={() => setStatus("sent")}>Mark as sent</Button>}
+                {draft.status !== "sent" && <Button small onClick={() => setStatus("sent")}>تم الإرسال</Button>}
                 <Button small kind="primary" onClick={() => setStatus("accepted")}>
-                  Accepted → create project
+                  تم القبول وإنشاء مشروع
                 </Button>
-                {draft.status !== "rejected" && <Button small onClick={() => setStatus("rejected")}>Rejected</Button>}
-                {draft.status !== "expired" && <Button small onClick={() => setStatus("expired")}>Expired</Button>}
-                {draft.status !== "draft" && <Button small kind="ghost" onClick={() => setStatus("draft")}>Back to draft</Button>}
+                {draft.status !== "rejected" && <Button small onClick={() => setStatus("rejected")}>مرفوض</Button>}
+                {draft.status !== "expired" && <Button small onClick={() => setStatus("expired")}>منتهي الصلاحية</Button>}
+                {draft.status !== "draft" && <Button small kind="ghost" onClick={() => setStatus("draft")}>إرجاع إلى المسودة</Button>}
               </div>
             </Section>
           )}
@@ -440,13 +440,13 @@ export function QuotationEditor() {
               kind="danger"
               onClick={() =>
                 run(async () => {
-                  if (!confirmDelete(`quotation ${draft.ref}`)) return;
+                  if (!confirmDelete(`عرض السعر ${draft.ref}`)) return;
                   await must(supabase.from("quotations").delete().eq("id", draft.id!));
                   nav("/quotations");
                 })
               }
             >
-              Delete quotation
+              حذف عرض السعر
             </Button>
           )}
         </div>
@@ -487,7 +487,7 @@ export function QuotationPrint() {
   }, [id]);
 
   useEffect(() => {
-    if (state.data) document.title = `${settings.business_name} — Quotation ${state.data.q.ref}`;
+    if (state.data) document.title = `${settings.business_name} — عرض سعر ${state.data.q.ref}`;
   }, [state.data, settings.business_name]);
 
   return (
@@ -499,10 +499,10 @@ export function QuotationPrint() {
           <div className="min-h-screen bg-white text-black print:min-h-0">
             <div className="no-print sticky top-0 flex items-center justify-between gap-3 border-b border-neutral-200 bg-white px-6 py-3">
               <Link to={`/quotations/${q.id}`} className="text-sm text-neutral-600 hover:text-black">
-                ← Back
+                العودة ←
               </Link>
-              <button type="button" onClick={() => window.print()} className="rounded-full bg-[var(--yr-accent)] px-5 py-2 text-sm font-semibold text-black">
-                Print / Save as PDF
+              <button type="button" onClick={() => window.print()} className="rounded-full bg-[var(--yr-accent)] px-5 py-2 text-sm font-semibold text-accent-fg">
+                طباعة أو حفظ PDF
               </button>
             </div>
 
@@ -516,26 +516,26 @@ export function QuotationPrint() {
                     ))}
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[var(--yr-accent)]">Quotation</div>
+                <div className="text-end">
+                  <div className="text-[11px] font-semibold uppercase tracking-[0.25em] text-[var(--yr-accent)]">عرض السعر</div>
                   <div className="mt-1 text-2xl font-semibold">{q.ref}</div>
                   <div className="mt-2 text-[11px] text-neutral-600">
-                    <div>Issued {date(q.issue_date)}</div>
-                    {q.expiry_date && <div>Valid until {date(q.expiry_date)}</div>}
+                    <div>صدر بتاريخ {date(q.issue_date)}</div>
+                    {q.expiry_date && <div>صالح حتى {date(q.expiry_date)}</div>}
                   </div>
                 </div>
               </header>
 
               <section className="mt-8 grid grid-cols-2 gap-6">
                 <div>
-                  <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">Prepared for</div>
+                  <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">مقدّم إلى</div>
                   <div className="mt-1 text-base font-semibold">{c.brand || c.name}</div>
                   {c.brand && <div>{c.name}</div>}
                   <div className="text-neutral-600">{[c.email, c.phone, c.country].filter(Boolean).join(" · ")}</div>
                 </div>
                 {q.title && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">Project</div>
+                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">المشروع</div>
                     <div className="mt-1 text-base font-semibold">{q.title}</div>
                   </div>
                 )}
@@ -543,36 +543,36 @@ export function QuotationPrint() {
 
               <table className="mt-8 w-full border-collapse">
                 <thead>
-                  <tr className="border-b border-black text-left text-[10px] uppercase tracking-widest text-neutral-500">
-                    <th className="py-2 pr-2 font-semibold">Description</th>
-                    <th className="w-16 py-2 text-right font-semibold">Qty</th>
-                    <th className="w-28 py-2 text-right font-semibold">Unit price</th>
-                    <th className="w-32 py-2 text-right font-semibold">Amount</th>
+                  <tr className="border-b border-black text-start text-[10px] uppercase tracking-widest text-neutral-500">
+                    <th className="py-2 pe-2 font-semibold">الوصف</th>
+                    <th className="w-16 py-2 text-end font-semibold">الكمية</th>
+                    <th className="w-28 py-2 text-end font-semibold">سعر الوحدة</th>
+                    <th className="w-32 py-2 text-end font-semibold">المبلغ</th>
                   </tr>
                 </thead>
                 <tbody>
                   {items.map((it) => (
                     <tr key={it.id} className="break-inside-avoid border-b border-neutral-200 align-top">
-                      <td className="py-3 pr-2">
+                      <td className="py-3 pe-2">
                         <div className="font-medium">{it.description}</div>
                         {it.details && <div className="mt-0.5 whitespace-pre-line text-[11px] text-neutral-600">{it.details}</div>}
                       </td>
-                      <td className="py-3 text-right">{Number(it.quantity)}</td>
-                      <td className="py-3 text-right">{money(it.unit_price, q.currency)}</td>
-                      <td className="py-3 text-right">{money(Math.round(it.quantity * it.unit_price * 100) / 100, q.currency)}</td>
+                      <td className="py-3 text-end">{Number(it.quantity)}</td>
+                      <td className="py-3 text-end">{money(it.unit_price, q.currency)}</td>
+                      <td className="py-3 text-end">{money(Math.round(it.quantity * it.unit_price * 100) / 100, q.currency)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
 
-              <div className="mt-4 ml-auto w-72 break-inside-avoid space-y-1">
-                <PRow k="Subtotal" v={money(t.subtotal, q.currency)} />
+              <div className="mt-4 ms-auto w-72 break-inside-avoid space-y-1">
+                <PRow k="المجموع الفرعي" v={money(t.subtotal, q.currency)} />
                 {Number(t.discount) > 0 && (
-                  <PRow k={`Discount${q.discount_type === "percent" ? ` (${Number(q.discount_value)}%)` : ""}`} v={`− ${money(t.discount, q.currency)}`} />
+                  <PRow k={`الخصم${q.discount_type === "percent" ? ` (${Number(q.discount_value)}%)` : ""}`} v={`− ${money(t.discount, q.currency)}`} />
                 )}
-                {Number(t.tax) > 0 && <PRow k={`Tax (${Number(q.tax_rate)}%)`} v={money(t.tax, q.currency)} />}
+                {Number(t.tax) > 0 && <PRow k={`الضريبة (${Number(q.tax_rate)}%)`} v={money(t.tax, q.currency)} />}
                 <div className="flex justify-between border-t-2 border-black pt-2 text-base font-semibold">
-                  <span>Total</span>
+                  <span>الإجمالي</span>
                   <span>{money(t.total, q.currency)}</span>
                 </div>
               </div>
@@ -580,19 +580,19 @@ export function QuotationPrint() {
               <section className="mt-10 grid break-inside-avoid grid-cols-2 gap-6 border-t border-neutral-200 pt-6">
                 {q.delivery_time && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">Delivery</div>
+                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">التسليم</div>
                     <div className="mt-1">{q.delivery_time}</div>
                   </div>
                 )}
                 {q.payment_terms && (
                   <div>
-                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">Payment terms</div>
+                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">شروط الدفع</div>
                     <div className="mt-1">{q.payment_terms}</div>
                   </div>
                 )}
                 {q.notes && (
                   <div className="col-span-2">
-                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">Notes & terms</div>
+                    <div className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">الملاحظات والشروط</div>
                     <div className="mt-1 whitespace-pre-line text-neutral-700">{q.notes}</div>
                   </div>
                 )}

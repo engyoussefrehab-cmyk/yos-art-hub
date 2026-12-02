@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 /* ─────────────────────────────── layout bits */
 
@@ -60,17 +60,17 @@ export function Button({
 /* ─────────────────────────────── states */
 
 export function Loading() {
-  return <div className="py-16 text-center text-sm text-muted">Loading…</div>;
+  return <div className="py-16 text-center text-sm text-muted">جارٍ التحميل…</div>;
 }
 
 export function ErrorBox({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
     <div className="rounded-card border border-accent/50 bg-accent/10 p-4 text-sm">
-      <p className="font-medium text-accent">Something went wrong</p>
+      <p className="font-medium text-accent">حدث خطأ</p>
       <p className="mt-1 text-muted">{error}</p>
       {onRetry && (
         <Button small className="mt-3" onClick={onRetry}>
-          Try again
+          إعادة المحاولة
         </Button>
       )}
     </div>
@@ -143,7 +143,7 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
     <Card className="overflow-x-auto">
       <table className="w-full min-w-[640px] text-sm">
         <thead>
-          <tr className="border-b border-line/60 text-left text-xs uppercase tracking-wide text-muted">
+          <tr className="border-b border-line/60 text-start text-xs uppercase tracking-wide text-muted">
             {head.map((h, i) => (
               <th key={i} className="px-4 py-3 font-medium">
                 {h}
@@ -163,6 +163,7 @@ export function Table({ head, children }: { head: ReactNode[]; children: ReactNo
 
 export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -172,6 +173,7 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
   return (
     <dialog
       ref={ref}
+      aria-labelledby={open ? titleId : undefined}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-3xl" : "max-w-xl"} rounded-card border border-line bg-surface p-0 text-fg backdrop:bg-black/70`}
@@ -179,8 +181,8 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
       {open && (
         <div className="p-6">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold">{title}</h2>
-            <button type="button" onClick={onClose} aria-label="Close" className="rounded-full px-2 text-xl text-muted hover:text-fg">
+            <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+            <button type="button" onClick={onClose} aria-label="إغلاق" className="rounded-full px-2 text-xl text-muted hover:text-fg">
               ×
             </button>
           </div>
@@ -224,7 +226,7 @@ export function RecordForm({
   initial,
   onSubmit,
   onCancel,
-  submitLabel = "Save",
+  submitLabel = "حفظ",
   extra,
 }: {
   fields: FieldDef[];
@@ -309,11 +311,11 @@ export function RecordForm({
       <div className="mt-6 flex justify-end gap-2">
         {onCancel && (
           <Button kind="ghost" onClick={onCancel}>
-            Cancel
+            إلغاء
           </Button>
         )}
         <Button kind="primary" type="submit" disabled={busy}>
-          {busy ? "Saving…" : submitLabel}
+          {busy ? "جارٍ الحفظ…" : submitLabel}
         </Button>
       </div>
     </form>
@@ -322,7 +324,7 @@ export function RecordForm({
 
 /* ─────────────────────────────── misc */
 
-export function SearchInput({ value, onChange, placeholder = "Search…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function SearchInput({ value, onChange, placeholder = "بحث…" }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
   return (
     <input
       type="search"
@@ -335,7 +337,7 @@ export function SearchInput({ value, onChange, placeholder = "Search…" }: { va
   );
 }
 
-export function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) {
+export function CopyButton({ text, label = "نسخ" }: { text: string; label?: string }) {
   const [done, setDone] = useState(false);
   return (
     <Button
@@ -355,11 +357,11 @@ export function CopyButton({ text, label = "Copy" }: { text: string; label?: str
         setTimeout(() => setDone(false), 1500);
       }}
     >
-      {done ? "Copied ✓" : label}
+      {done ? "تم النسخ ✓" : label}
     </Button>
   );
 }
 
 export function confirmDelete(what: string) {
-  return window.confirm(`Delete ${what}? This cannot be undone.`);
+  return window.confirm(`هل تريد حذف ${what}؟ لا يمكن التراجع عن الحذف.`);
 }
