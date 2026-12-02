@@ -12,9 +12,14 @@ export function Login() {
     e.preventDefault();
     setBusy(true);
     setMsg(null);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setBusy(false);
-    if (error) setMsg({ ok: false, text: error.message === "Invalid login credentials" ? "Wrong email or password." : error.message });
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) setMsg({ ok: false, text: error.message === "Invalid login credentials" ? "Wrong email or password." : error.message });
+    } catch {
+      setMsg({ ok: false, text: "Could not connect. Try signing in again." });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const reset = async () => {
@@ -24,8 +29,8 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-5">
-      <form onSubmit={signIn} className="w-full max-w-sm">
+    <main className="os-signin flex min-h-screen items-center justify-center px-5 py-10">
+      <form onSubmit={signIn} className="w-full max-w-md rounded-[22px] border border-line bg-surface p-6 shadow-2xl sm:p-9">
         <img src="/brand/logo-full.png" alt="YR Studio" className="h-9 w-auto invert" />
         <h1 className="mt-8 text-2xl font-semibold">Studio OS</h1>
         <p className="mt-1 text-sm text-muted">Sign in to manage leads, quotations and projects.</p>
@@ -43,7 +48,7 @@ export function Login() {
             <input id="password" type="password" autoComplete="current-password" required className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
         </div>
-        {msg && <p className={`mt-4 text-sm ${msg.ok ? "text-success" : "text-accent"}`}>{msg.text}</p>}
+        {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-4 text-sm ${msg.ok ? "text-success" : "text-accent"}`}>{msg.text}</p>}
         <Button kind="primary" type="submit" disabled={busy} className="mt-6 w-full py-2.5">
           {busy ? "Signing in…" : "Sign in"}
         </Button>
@@ -51,6 +56,6 @@ export function Login() {
           Forgot password?
         </button>
       </form>
-    </div>
+    </main>
   );
 }

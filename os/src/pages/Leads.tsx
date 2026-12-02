@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { must, supabase } from "../lib/supabase";
 import { useData } from "../lib/useData";
+import { listedStatus, withoutParams } from "../lib/workspaceLinks";
 import { CURRENCIES, LEAD_STATUSES, PRIORITIES, SOURCES, clientLabel, date, money, options, today, whatsappLink } from "../lib/format";
 import type { Lead, LeadStatus } from "../lib/types";
 import { Async, Badge, Button, Card, Empty, Modal, PageHeader, RecordForm, SearchInput, Table, confirmDelete, type FieldDef } from "../ui";
@@ -39,10 +40,15 @@ export function Leads() {
   const [params, setParams] = useSearchParams();
   const nav = useNavigate();
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState<string>("open");
+  const status = params.get("status") === "all" ? "" : listedStatus(params, LEAD_STATUSES) ?? "open";
   const [source, setSource] = useState<string>("");
-  const [view, setView] = useState<"table" | "board">(() => (localStorage.getItem("leads-view") as "board") || "table");
+  const [view, setView] = useState<"table" | "board">(() => {
+    try { return localStorage.getItem("leads-view") === "board" ? "board" : "table"; }
+    catch { return "table"; }
+  });
   const [form, setForm] = useState<{ mode: "quick" | "full"; lead?: Partial<Lead> } | null>(null);
+  const [updating, setUpdating] = useState<Set<string>>(new Set());
+  const [statusError, setStatusError] = useState<string | null>(null);
 
   const state = useData(async () => {
     const [leads, clients, services] = await Promise.all([
@@ -53,18 +59,21 @@ export function Leads() {
     return { leads: leads as Lead[], clients, services: services.map((s) => ({ value: s.id, label: s.name })) };
   });
 
-  // Deep links: ?new=<clientId> and ?open=<leadId>
   useEffect(() => {
     if (!state.data) return;
     const newFor = params.get("new");
     const open = params.get("open");
+    const quick = params.get("quick") === "1";
+    if (quick) setForm({ mode: "quick" });
     if (newFor) setForm({ mode: "full", lead: { client_id: newFor } });
     if (open) {
       const l = state.data.leads.find((x) => x.id === open);
       if (l) setForm({ mode: "full", lead: l });
     }
-    if (newFor || open) setParams({}, { replace: true });
-  }, [state.data]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (newFor || open || quick) {
+      setParams(withoutParams(params, "new", "open", "quick"), { replace: true });
+    }
+  }, [state.data, params, setParams]);
 
   useEffect(() => {
     try {
@@ -83,8 +92,16 @@ export function Leads() {
     state.reload();
   };
   const setLeadStatus = async (id: string, s: LeadStatus) => {
-    state.setData((d) => d && { ...d, leads: d.leads.map((l) => (l.id === id ? { ...l, status: s } : l)) });
-    await must(supabase.from("leads").update({ status: s }).eq("id", id));
+    setStatusError(null);
+    setUpdating((previous) => new Set(previous).add(id));
+    try {
+      await must(supabase.from("leads").update({ status: s }).eq("id", id));
+      state.setData((d) => d && { ...d, leads: d.leads.map((l) => (l.id === id ? { ...l, status: s } : l)) });
+    } catch (error) {
+      setStatusError(error instanceof Error ? error.message : "Please try again.");
+    } finally {
+      setUpdating((previous) => new Set([...previous].filter((item) => item !== id)));
+    }
   };
 
   return (
@@ -102,7 +119,12 @@ export function Leads() {
       />
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Search client, brief, ref" />
-        <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <select className="input w-auto" value={status} onChange={(e) => {
+          const next = new URLSearchParams(params);
+          if (e.target.value === "open") next.delete("status");
+          else next.set("status", e.target.value || "all");
+          setParams(next, { replace: true });
+        }} aria-label="Status">
           <option value="open">Open (not won/lost)</option>
           <option value="">All statuses</option>
           {options(LEAD_STATUSES).map((o) => (
@@ -121,12 +143,13 @@ export function Leads() {
         </select>
         <div className="ml-auto flex rounded-full border border-line p-0.5 text-xs">
           {(["table", "board"] as const).map((v) => (
-            <button key={v} type="button" onClick={() => setView(v)} className={`rounded-full px-3 py-1 capitalize ${view === v ? "bg-surface-2 text-fg" : "text-muted"}`}>
+            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 capitalize ${view === v ? "bg-surface-2 text-fg" : "text-muted"}`}>
               {v}
             </button>
           ))}
         </div>
       </div>
+      {statusError && <p role="alert" className="mb-4 rounded-lg border border-accent/40 bg-accent/10 p-3 text-sm text-fg">Could not update the lead. {statusError}</p>}
 
       <Async state={state}>
         {({ leads }) => {
@@ -142,7 +165,7 @@ export function Leads() {
           if (!rows.length) return <Empty title="No leads match these filters" />;
 
           if (view === "board") {
-            const cols = (Object.keys(LEAD_STATUSES) as LeadStatus[]).filter((s) => status !== "open" || !["won", "lost"].includes(s));
+            const cols = (Object.keys(LEAD_STATUSES) as LeadStatus[]).filter((s) => status === "open" ? !["won", "lost"].includes(s) : !status || s === status);
             return (
               <div className="flex gap-3 overflow-x-auto pb-4">
                 {cols.map((s) => {
@@ -163,7 +186,7 @@ export function Leads() {
                               </p>
                               {l.next_follow_up && <p className={`mt-1 text-xs ${l.next_follow_up < today() ? "text-accent" : "text-muted"}`}>Follow up {date(l.next_follow_up)}</p>}
                             </button>
-                            <select className="input mt-2 py-1 text-xs" value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label="Move to">
+                            <select className="input mt-2 py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`Move ${l.ref} to`}>
                               {options(LEAD_STATUSES).map((o) => (
                                 <option key={o.value} value={o.value}>
                                   {o.label}
@@ -200,7 +223,7 @@ export function Leads() {
                     <td className="text-muted">{SOURCES[l.source]}</td>
                     <td className="text-muted">{money(l.budget, l.currency)}</td>
                     <td>
-                      <select className="input w-auto py-1 text-xs" value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`Status of ${l.ref}`}>
+                      <select className="input w-auto py-1 text-xs" disabled={updating.has(l.id)} value={l.status} onChange={(e) => setLeadStatus(l.id, e.target.value as LeadStatus)} aria-label={`Status of ${l.ref}`}>
                         {options(LEAD_STATUSES).map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}

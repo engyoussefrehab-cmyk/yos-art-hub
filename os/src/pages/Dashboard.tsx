@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
 import { must, supabase } from "../lib/supabase";
 import { useData } from "../lib/useData";
-import { LEAD_STATUSES, SOURCES, date, money, moneyMap, sumByCurrency, today } from "../lib/format";
+import { LEAD_STATUSES, SOURCES, clientLabel, date, money, moneyMap, sumByCurrency, today } from "../lib/format";
 import type { Currency, FollowUp, Lead, LeadSource, LeadStatus, Project, Quotation } from "../lib/types";
 import { balance } from "./Projects";
-import { Async, Button, Card, PageHeader, Section } from "../ui";
+import { Async, Card, Section } from "../ui";
 import { InquiryItem } from "../BriefCard";
 
 /** Every number here is computed from the database — nothing is hard-coded. */
@@ -15,7 +15,7 @@ export function Dashboard() {
       const d = new Date();
       d.setDate(1);
       d.setMonth(d.getMonth() - 5);
-      return d.toISOString().slice(0, 8) + "01";
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
     })();
     const [leads, quotes, projects, followUps, payments] = await Promise.all([
       must(supabase.from("leads").select("id,ref,status,source,date,created_at,client_id,requested_service,brief,clients(name,brand,phone,email)").order("created_at", { ascending: false })),
@@ -35,34 +35,33 @@ export function Dashboard() {
   });
 
   return (
-    <>
-      <PageHeader
-        title="Dashboard"
-        sub={new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
-        actions={
-          <>
-            <Link to="/leads">
-              <Button>+ Lead</Button>
-            </Link>
-            <Link to="/quotations/new">
-              <Button kind="primary">+ Quotation</Button>
-            </Link>
-          </>
-        }
-      />
+    <div className="os-dashboard">
+      <header className="os-dashboard-hero mb-6 flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <p className="text-sm text-muted"><time dateTime={today()}>{new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</time></p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Studio dashboard</h1>
+          <p className="mt-2 text-sm text-muted">Follow up with clients, review quotes and keep projects moving.</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link to="/leads?quick=1" className="os-action">+ Quick lead</Link>
+          <Link to="/quotations/new" className="os-action os-action-primary">+ Quotation</Link>
+        </div>
+      </header>
       <Async state={state}>
         {({ monthStart, leads, quotes, projects, followUps, payments }) => {
           const t = today();
-          const weekAgo = today(-7);
+          const weekStart = today(-6);
           const newLeads = leads.filter((l) => l.status === "new_inquiry");
-          const recent = leads.filter((l) => !["won", "lost"].includes(l.status));
-          const leadsThisWeek = leads.filter((l) => l.date >= weekAgo).length;
+          const recent = [...newLeads, ...leads.filter((l) => !["new_inquiry", "won", "lost"].includes(l.status))];
+          const leadsThisWeek = leads.filter((l) => l.date >= weekStart && l.date <= t).length;
           const active = projects.filter((p) => !["completed", "cancelled"].includes(p.status));
           const overdue = followUps.filter((f) => f.due_date < t);
           const dueToday = followUps.filter((f) => f.due_date === t);
+          const sortedQuotes = [...quotes].sort((a, b) => (a.expiry_date ?? "9999-12-31").localeCompare(b.expiry_date ?? "9999-12-31"));
+          const activeByDeadline = [...active].sort((a, b) => (a.due_date ?? "9999-12-31").localeCompare(b.due_date ?? "9999-12-31"));
           const thisMonth = sumByCurrency(payments.filter((p) => p.paid_on >= monthStart));
           const outstanding = sumByCurrency(
-            projects.map((p) => ({ amount: balance(p, p.payments ?? []).outstanding, currency: p.currency })),
+            projects.map((p) => ({ amount: balance(p, p.payments ?? []).outstanding, currency: p.currency })).filter(({ amount }) => amount !== null && amount > 0),
           );
           const awaiting = sumByCurrency(quotes.map((q) => ({ amount: q.quotation_totals?.total ?? null, currency: q.currency })));
 
@@ -73,19 +72,40 @@ export function Dashboard() {
           return (
             <div className="space-y-5">
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <Kpi to="/leads" label="New inquiries" value={String(newLeads.length)} hint={`${leadsThisWeek} leads in the last 7 days`} accent={newLeads.length > 0} />
+                <Kpi to="/leads?status=new_inquiry" label="New inquiries" value={String(newLeads.length)} hint={`${leadsThisWeek} leads in the last 7 days`} accent={newLeads.length > 0} />
                 <Kpi to="/follow-ups" label="Follow-ups due" value={String(followUps.length)} hint={overdue.length ? `${overdue.length} overdue` : "None overdue"} accent={overdue.length > 0} />
-                <Kpi to="/quotations" label="Quotations awaiting reply" value={String(quotes.length)} hint={quotes.length ? moneyMap(awaiting) : "—"} />
+                <Kpi to="/quotations?status=sent" label="Quotations awaiting reply" value={String(quotes.length)} hint={quotes.length ? moneyMap(awaiting) : "—"} />
                 <Kpi to="/projects" label="Active projects" value={String(active.length)} hint={`${active.filter((p) => p.due_date && p.due_date < t).length} past due date`} />
               </div>
 
-              <Section title={`Latest inquiries (${recent.length})`} actions={<Link to="/leads" className="text-xs text-muted hover:text-fg">All leads →</Link>}>
+              <div className="grid gap-4 lg:grid-cols-2">
+                <Section title="Follow-ups to handle" actions={<Link to="/follow-ups" className="os-text-link">All follow-ups →</Link>}>
+                  {followUps.length ? (
+                    <ul className="divide-y divide-line/60">
+                      {[...overdue, ...dueToday].slice(0, 6).map((item) => (
+                        <QueueItem key={item.id} to={`/follow-ups?open=${encodeURIComponent(item.id)}`} title={item.title} subtitle={item.clients?.name} note={item.due_date < t ? `Overdue · ${date(item.due_date)}` : "Due today"} alert={item.due_date < t} />
+                      ))}
+                    </ul>
+                  ) : <p className="text-sm text-muted">No follow-ups due today.</p>}
+                </Section>
+                <Section title="Quotations awaiting reply" actions={<Link to="/quotations?status=sent" className="os-text-link">All sent →</Link>}>
+                  {sortedQuotes.length ? (
+                    <ul className="divide-y divide-line/60">
+                      {sortedQuotes.slice(0, 6).map((quote) => (
+                        <QueueItem key={quote.id} to={`/quotations/${quote.id}`} title={`${quote.ref} · ${clientLabel(quote.clients)}`} subtitle={money(quote.quotation_totals?.total, quote.currency)} note={quote.expiry_date ? `${quote.expiry_date < t ? "Expired" : "Expires"} · ${date(quote.expiry_date)}` : "Awaiting reply"} alert={!!quote.expiry_date && quote.expiry_date < t} />
+                      ))}
+                    </ul>
+                  ) : <p className="text-sm text-muted">No sent quotations awaiting a reply.</p>}
+                </Section>
+              </div>
+
+              <Section title={`Open inquiries (${recent.length})`} actions={<Link to="/leads" className="os-text-link">All leads →</Link>}>
                 {recent.length === 0 ? (
                   <p className="text-sm text-muted">No inquiries yet.</p>
                 ) : (
                   <ul className="space-y-3">
-                    {recent.slice(0, 10).map((l, i) => (
-                      <InquiryItem key={l.id} lead={l} defaultOpen={i === 0} />
+                    {recent.slice(0, 5).map((l) => (
+                      <InquiryItem key={l.id} lead={l} />
                     ))}
                   </ul>
                 )}
@@ -103,21 +123,6 @@ export function Dashboard() {
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <Section title="To do today" actions={<Link to="/follow-ups" className="text-xs text-muted hover:text-fg">All →</Link>}>
-                  {followUps.length === 0 ? (
-                    <p className="text-sm text-muted">Nothing due today.</p>
-                  ) : (
-                    <ul className="space-y-2 text-sm">
-                      {[...overdue, ...dueToday].slice(0, 8).map((f) => (
-                        <li key={f.id} className="flex items-start justify-between gap-3">
-                          <span>{f.title}</span>
-                          <span className={`shrink-0 text-xs ${f.due_date < t ? "text-accent" : "text-muted"}`}>{f.due_date < t ? date(f.due_date) : "Today"}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </Section>
-
                 <Section title="Open leads by status">
                   <Bars data={Object.entries(LEAD_STATUSES).filter(([k]) => !["won", "lost"].includes(k)).map(([k, label]) => [label, byStatus[k as LeadStatus] ?? 0])} />
                 </Section>
@@ -146,7 +151,7 @@ export function Dashboard() {
                     <p className="text-sm text-muted">No active projects.</p>
                   ) : (
                     <ul className="space-y-2 text-sm">
-                      {active.slice(0, 6).map((p) => (
+                      {activeByDeadline.slice(0, 6).map((p) => (
                         <li key={p.id} className="flex justify-between gap-3">
                           <Link to={`/projects/${p.id}`} className="hover:text-accent">
                             {p.name}
@@ -164,7 +169,19 @@ export function Dashboard() {
           );
         }}
       </Async>
-    </>
+    </div>
+  );
+}
+
+function QueueItem({ to, title, subtitle, note, alert }: { to: string; title: string; subtitle?: string | null; note: string; alert?: boolean }) {
+  return (
+    <li>
+      <Link to={to} className="os-queue-link">
+        <span className="min-w-0"><span className="block font-medium">{title}</span>{subtitle && <span className="mt-1 block text-xs text-muted">{subtitle}</span>}</span>
+        <span className={`os-queue-note ${alert ? "text-warning" : "text-muted"}`}>{note}</span>
+        <span aria-hidden="true">↗</span>
+      </Link>
+    </li>
   );
 }
 

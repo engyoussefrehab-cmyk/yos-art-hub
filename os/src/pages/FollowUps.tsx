@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { must, supabase } from "../lib/supabase";
 import { useData } from "../lib/useData";
+import { withoutParams } from "../lib/workspaceLinks";
 import { date, today, whatsappLink } from "../lib/format";
 import type { FollowUp } from "../lib/types";
 import { Async, Button, Card, Empty, Modal, PageHeader, RecordForm, type FieldDef } from "../ui";
@@ -10,6 +11,7 @@ import { clientOptions } from "./Clients";
 const SELECT = "*, clients(name,phone), leads(ref), quotations(ref)";
 
 export function FollowUps() {
+  const [params, setParams] = useSearchParams();
   const [editing, setEditing] = useState<Partial<FollowUp> | null>(null);
   const [showDone, setShowDone] = useState(false);
   const state = useData(async () => {
@@ -34,6 +36,14 @@ export function FollowUps() {
       ] as FieldDef[],
     };
   });
+
+  useEffect(() => {
+    const id = params.get("open");
+    if (!id || !state.data) return;
+    const followUp = [...state.data.open, ...state.data.done].find((item) => item.id === id);
+    if (followUp) setEditing(followUp);
+    setParams(withoutParams(params, "open"), { replace: true });
+  }, [params, setParams, state.data]);
 
   const update = async (id: string, patch: Partial<FollowUp>) => {
     // Show the change immediately, then save and refresh.

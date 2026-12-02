@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { must, supabase } from "../lib/supabase";
 import { useData } from "../lib/useData";
+import { listedStatus } from "../lib/workspaceLinks";
 import { CURRENCIES, QUOTATION_STATUSES, clientLabel, date, money, options, today } from "../lib/format";
 import { calcTotals } from "../lib/quote";
 import type { Client, Currency, Quotation, QuotationItem, QuotationStatus, Service, Settings } from "../lib/types";
@@ -13,7 +14,8 @@ import { clientOptions } from "./Clients";
 
 export function Quotations() {
   const [q, setQ] = useState("");
-  const [status, setStatus] = useState("");
+  const [filters, setFilters] = useSearchParams();
+  const status = listedStatus(filters, QUOTATION_STATUSES) ?? "";
   const state = useData(
     () =>
       must(
@@ -25,7 +27,12 @@ export function Quotations() {
       <PageHeader title="Quotations" actions={<Link to="/quotations/new"><Button kind="primary">+ New quotation</Button></Link>} />
       <div className="mb-4 flex flex-wrap gap-2">
         <SearchInput value={q} onChange={setQ} placeholder="Search client, ref, title" />
-        <select className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+        <select className="input w-auto" value={status} onChange={(e) => {
+          const next = new URLSearchParams(filters);
+          if (e.target.value) next.set("status", e.target.value);
+          else next.delete("status");
+          setFilters(next, { replace: true });
+        }} aria-label="Status">
           <option value="">All statuses</option>
           {options(QUOTATION_STATUSES).map((o) => (
             <option key={o.value} value={o.value}>
