@@ -6,7 +6,7 @@
   --yr-muted: #735a58;
   --yr-border: #d5c7b9;
   --yr-brand-accent: #a12b3b;
-  --yr-accent: color-mix(in srgb, var(--yr-brand-accent) 38%, #3b1a1e);
+  --yr-accent: color-mix(in srgb, var(--yr-brand-accent) 29%, #3b1a1e);
   --yr-accent-fg: #fffdf8;
   --yr-success: #166748;
   --yr-warning: #865019;
