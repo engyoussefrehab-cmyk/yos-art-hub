@@ -16,12 +16,12 @@ import { YRMark } from "@/components/yr-logo";
 import { FEATURED_WORK_FILE } from "@/lib/featured-work";
 import { HOME_LAYOUT_FILE } from "@/lib/home-layout";
 import { AiButton } from "./AiSettings";
+import { CrmLink } from "./CrmLink";
 import { COLLECTIONS, NAV_GROUPS, SEO_FILE, TEXTS_FILE } from "./schema";
 import { useAdmin } from "./store";
 
 const icons = {
   home: House,
-  crm: UsersRound,
   projects: FolderKanban,
   featuredWork: PanelTop,
   media: Image,
@@ -35,7 +35,18 @@ const files: Record<string, string> = {
   seo: SEO_FILE,
 };
 
-export function AdminMenu({ view, go }: { view: string; go: (view: string) => void }) {
+const menuItemClass =
+  "flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors";
+
+export function AdminMenu({
+  view,
+  go,
+  onExternal,
+}: {
+  view: string;
+  go: (view: string) => void;
+  onExternal?: () => void;
+}) {
   const { isDirty, ready } = useAdmin();
   return (
     <nav className="admin-nav space-y-4" aria-label="أقسام الإدارة">
@@ -44,6 +55,16 @@ export function AdminMenu({ view, go }: { view: string; go: (view: string) => vo
           <h2 className="mb-1 px-3 text-xs font-semibold text-muted-foreground">{title}</h2>
           <ul className="space-y-0.5">
             {items.map((item) => {
+              if (item.id === "crm")
+                return (
+                  <li key={item.id}>
+                    <CrmLink className={menuItemClass} onClick={onExternal}>
+                      <UsersRound aria-hidden="true" className="size-4" />
+                      <span className="flex-1">{item.title}</span>
+                      <ExternalLink aria-hidden="true" className="size-3.5" />
+                    </CrmLink>
+                  </li>
+                );
               const Icon = icons[item.id as keyof typeof icons];
               const dirty = ready && files[item.id] && isDirty(files[item.id]);
               return (
@@ -52,7 +73,7 @@ export function AdminMenu({ view, go }: { view: string; go: (view: string) => vo
                     type="button"
                     aria-current={view === item.id ? "page" : undefined}
                     onClick={() => go(item.id)}
-                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-start text-sm transition-colors"
+                    className={menuItemClass}
                   >
                     {Icon && <Icon aria-hidden="true" className="size-4" />}
                     <span className="flex-1">{item.title}</span>
@@ -82,7 +103,6 @@ export function AdminHeader({
   onLogout,
   menuOpen,
   setMenuOpen,
-  crmLink,
 }: {
   user: string;
   view: string;
@@ -91,7 +111,6 @@ export function AdminHeader({
   onLogout: () => void;
   menuOpen: boolean;
   setMenuOpen: (open: boolean) => void;
-  crmLink: string | null;
 }) {
   useEffect(() => {
     if (!menuOpen || view === "visual") return;
@@ -133,7 +152,7 @@ export function AdminHeader({
               <Dialog.Description className="sr-only">
                 انتقل بين أقسام لوحة التحكم.
               </Dialog.Description>
-              <AdminMenu view={view} go={go} />
+              <AdminMenu view={view} go={go} onExternal={() => setMenuOpen(false)} />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
@@ -164,16 +183,9 @@ export function AdminHeader({
             <Search className="size-[18px]" />
           </button>
           <AiButton />
-          {crmLink && (
-            <a
-              href={crmLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold sm:inline-flex"
-            >
-              <UsersRound className="size-4" /> CRM
-            </a>
-          )}
+          <CrmLink className="hidden items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm font-semibold sm:inline-flex">
+            <UsersRound aria-hidden="true" className="size-4" /> CRM
+          </CrmLink>
           <a
             href="/"
             target="_blank"

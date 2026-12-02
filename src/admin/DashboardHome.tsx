@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { COLLECTIONS, type Collection } from "./schema";
 import { useAdmin } from "./store";
+import { CrmLink } from "./CrmLink";
 
 type ProjectSummary = {
   id: string;
@@ -240,25 +241,33 @@ export function DashboardHome({
           <span className="text-xs text-muted-foreground">اختصارات سريعة</span>
         </div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {actions.map(({ id, title, detail, icon: Icon, tone }) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => go(id)}
-              className="group rounded-3xl border border-border bg-card p-5 text-start shadow-[0_1px_0_rgb(0_0_0/0.02)] transition hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lg"
-            >
-              <span className={`mb-4 grid h-11 w-11 place-items-center rounded-2xl ${tone}`}>
-                <Icon className="h-5 w-5" />
-              </span>
-              <span className="block font-semibold">{title}</span>
-              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
-                {detail}
-              </span>
-              <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-accent">
-                افتح <ArrowUpRight className="h-3.5 w-3.5" />
-              </span>
-            </button>
-          ))}
+          {actions.map(({ id, title, detail, icon: Icon, tone }) => {
+            const className =
+              "group rounded-3xl border border-border bg-card p-5 text-start shadow-[0_1px_0_rgb(0_0_0/0.02)] transition hover:-translate-y-0.5 hover:border-foreground/20 hover:shadow-lg";
+            const content = (
+              <>
+                <span className={`mb-4 grid h-11 w-11 place-items-center rounded-2xl ${tone}`}>
+                  <Icon className="h-5 w-5" />
+                </span>
+                <span className="block font-semibold">{title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">
+                  {detail}
+                </span>
+                <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-accent">
+                  افتح <ArrowUpRight className="h-3.5 w-3.5" />
+                </span>
+              </>
+            );
+            return id === "crm" ? (
+              <CrmLink key={id} className={className}>
+                {content}
+              </CrmLink>
+            ) : (
+              <button key={id} type="button" onClick={() => go(id)} className={className}>
+                {content}
+              </button>
+            );
+          })}
         </div>
       </section>
       <section className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-border bg-card p-5 sm:p-6">

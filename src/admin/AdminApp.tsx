@@ -7,8 +7,6 @@ import { CollectionEditor, HistoryPage, MediaLibraryPage, SeoEditor, TextsEditor
 import { inputCls } from "./fields";
 import { VisualEditor } from "./visual";
 import { AdminHeader, AdminMenu } from "./AdminNavigation";
-import { CrmPanel } from "./CrmPanel";
-import { getCrmLink } from "./crm-link";
 import { FeaturedWorkEditor } from "./FeaturedWorkEditor";
 import { DashboardHome } from "./DashboardHome";
 import { PublishBar } from "./PublishBar";
@@ -241,6 +239,7 @@ function Shell({ user, onLogout }: { user: string; onLogout: () => void }) {
   const [view, setView] = useState<string>(() => {
     try {
       const saved = sessionStorage.getItem("yr_admin_view_v2");
+      if (saved === "crm") return "home";
       return saved && NAV_GROUPS.some((group) => group.items.some((item) => item.id === saved))
         ? saved
         : "visual";
@@ -251,7 +250,6 @@ function Shell({ user, onLogout }: { user: string; onLogout: () => void }) {
   const [openItem, setOpenItem] = useState<number | null>(null);
   const [menu, setMenu] = useState(false);
   const [searchRequest, setSearchRequest] = useState(0);
-  const [crmLink, setCrmLink] = useState(getCrmLink);
   const go = useCallback((v: string) => {
     setView(v);
     setOpenItem(null);
@@ -300,7 +298,6 @@ function Shell({ user, onLogout }: { user: string; onLogout: () => void }) {
         onLogout={onLogout}
         menuOpen={menu}
         setMenuOpen={setMenu}
-        crmLink={crmLink}
       />
       <div className={`admin-layout${view === "visual" ? " admin-layout-editor" : ""}`}>
         {view !== "visual" && (
@@ -317,9 +314,7 @@ function Shell({ user, onLogout }: { user: string; onLogout: () => void }) {
               : "min-w-0 px-4 pb-28 pt-5 sm:px-8 sm:pt-8"
           }
         >
-          {view === "crm" ? (
-            <CrmPanel href={crmLink} onChange={setCrmLink} />
-          ) : loadError ? (
+          {loadError ? (
             <div
               role="alert"
               className="rounded-3xl border border-red-200 bg-red-50 p-6 text-sm text-red-800"
