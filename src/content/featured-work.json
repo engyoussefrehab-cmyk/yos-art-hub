@@ -1,0 +1,37 @@
+[
+  {
+    "projectId": "d5a40310-c7a3-4d37-b579-5cdc12c5cf27",
+    "image": "/portfolio/nook-cafe/thumb.webp",
+    "title": "Nook Café",
+    "description": "مقهى مختص في الرياض",
+    "detail": "هوية بصرية، ٢٠٢٦"
+  },
+  {
+    "projectId": "32f882a5-fb0b-4243-8789-cb06cb5389cd",
+    "image": "/portfolio/sinosynq/08.webp",
+    "title": "SinoSynq",
+    "description": "تجارة دولية",
+    "detail": "هوية بصرية"
+  },
+  {
+    "projectId": "41d41d0b-dffe-4af6-ba0c-3cf11c7d2ce4",
+    "image": "/portfolio/amn-global-law-firm/thumb.webp",
+    "title": "AMN للمحاماة",
+    "description": "مكتب محاماة سعودي",
+    "detail": "هوية ودليل، ٢٠٢٤"
+  },
+  {
+    "projectId": "7d501bc4-8855-4992-b07d-a07830d7c22f",
+    "image": "/portfolio/rakeeb/thumb.webp",
+    "title": "ركيب",
+    "description": "التراث على الطريق",
+    "detail": "هوية بصرية"
+  },
+  {
+    "projectId": "e9f3b0ba-fbab-4f41-8c53-9b4b3994e28e",
+    "image": "/portfolio/muwajada/22.webp",
+    "title": "مواجدة",
+    "description": "مركز استشارات نفسية",
+    "detail": "هوية بصرية، ٢٠٢٥"
+  }
+]

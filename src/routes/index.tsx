@@ -1,14 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { StudioHome } from "@/views/StudioHome";
 import { getPublishedArticlesFn } from "@/lib/insights.functions";
-import { countPublishedPortfolio } from "@/lib/portfolio.functions";
+import { countPublishedPortfolio, listPortfolio } from "@/lib/portfolio.functions";
+import { featuredCard } from "@/lib/featured-work";
+import featuredWork from "@/content/featured-work.json";
 
 import seo from "@/content/seo.json";
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [articles, projectCount] = await Promise.all([getPublishedArticlesFn(), countPublishedPortfolio()]);
+    const [articles, projectCount, projects] = await Promise.all([
+      getPublishedArticlesFn(),
+      countPublishedPortfolio(),
+      listPortfolio({ data: { ids: featuredWork.map((entry) => entry.projectId) } }),
+    ]);
+    const projectsById = new Map(projects.map((project) => [project.id, project]));
+    const works = featuredWork.flatMap((entry) => {
+      const project = projectsById.get(entry.projectId);
+      return project?.category_slug && project.slug ? [featuredCard(entry, project)] : [];
+    });
     return {
       projectCount,
+      works,
       posts: articles.slice(0, 3).map((article) => ({
         title: article.title_ar || article.title_en,
         to: `/insights/${article.category.slug}/${article.slug}`,
@@ -43,6 +55,6 @@ export const Route = createFileRoute("/")({
 });
 
 function HomeRoute() {
-  const { posts, projectCount } = Route.useLoaderData();
-  return <StudioHome posts={posts} projectCount={projectCount} />;
+  const { posts, projectCount, works } = Route.useLoaderData();
+  return <StudioHome posts={posts} projectCount={projectCount} works={works} />;
 }

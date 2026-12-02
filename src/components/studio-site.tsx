@@ -3,6 +3,7 @@ import { YRLockup, YRMark } from "@/components/yr-logo";
 import { NewsletterForm } from "@/components/NewsletterForm";
 import { useCmsMenu, useCmsSettings } from "@/hooks/use-cms-data";
 import type { studioSurface } from "@/lib/studio-pages";
+import { publishedHomeLayout } from "@/lib/home-layout";
 import contact from "@/content/contact.json";
 
 /* Shared frame for the redesigned pages (ivory / wine / brand red):
@@ -153,7 +154,8 @@ function Header({ pathname, open, setOpen, showBackToTop }: {
   const [hide, setHide] = useState(false);
   const [farFromTop, setFarFromTop] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
-  const links = useStudioMenu("header", headerLinks);
+  const menuLinks = useStudioMenu("header", headerLinks);
+  const links = publishedHomeLayout.hidden.includes("studio") ? menuLinks.filter(({ href }) => href !== "/#studio") : menuLinks;
   useEffect(() => {
     let last = window.scrollY;
     const on = () => {

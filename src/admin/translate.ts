@@ -43,7 +43,7 @@ export function useAi() {
   const s = useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
-      return () => listeners.delete(cb);
+      return () => { listeners.delete(cb); };
     },
     snapshot,
     () => "0|1",
@@ -62,15 +62,27 @@ Rules:
 - Never add information that isn't in the source.`;
 
 const cache = new Map<string, string>();
+let cacheKey: string | null = null;
 
 export async function translateArToEn(text: string, context?: string): Promise<string> {
   const src = text.trim();
   if (!src) return "";
-  const ck = `${context ?? ""}::${src}`;
-  if (cache.has(ck)) return cache.get(ck)!;
   const key = ai.key();
   if (!key) throw new Error("no-key");
-  let lastErr: any = null;
+  if (cacheKey !== key) {
+    cache.clear();
+    cacheKey = key;
+  }
+  const cacheEntry = JSON.stringify([context, src]);
+  const cached = cache.get(cacheEntry);
+  if (cached !== undefined) return cached;
+  const result = await requestTranslation(key, src, context);
+  if (cacheKey === key) cache.set(cacheEntry, result);
+  return result;
+}
+
+async function requestTranslation(key: string, src: string, context?: string): Promise<string> {
+  let lastErr: Error | null = null;
   for (const model of MODELS) {
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
@@ -84,16 +96,12 @@ export async function translateArToEn(text: string, context?: string): Promise<s
         model,
         max_tokens: Math.min(4000, 200 + src.length * 3),
         system: SYSTEM,
-        messages: [{ role: "user", content: context ? `Where this appears on the site: ${context}\n\nArabic:\n${text}` : `Arabic:\n${text}` }],
+        messages: [{ role: "user", content: context ? `Where this appears on the site: ${context}\n\nArabic:\n${src}` : `Arabic:\n${src}` }],
       }),
     });
     if (res.ok) {
       const j = await res.json();
-      const out = (j.content ?? []).map((c: any) => c.text ?? "").join("").trim();
-      // keep the same leading/trailing line breaks as the source
-      const result = out;
-      cache.set(ck, result);
-      return result;
+      return (j.content ?? []).map((part: { text?: string }) => part.text ?? "").join("").trim();
     }
     let msg = res.statusText;
     try {
@@ -109,21 +117,5 @@ export async function translateArToEn(text: string, context?: string): Promise<s
 
 /** Quick check that a key works (one tiny request). */
 export async function testKey(key: string): Promise<void> {
-  const prev = ai.key();
-  try {
-    localStorage.setItem(KEY, key);
-  } catch {
-    /* ignore */
-  }
-  try {
-    cache.clear();
-    await translateArToEn("مرحبا");
-  } finally {
-    try {
-      if (prev) localStorage.setItem(KEY, prev);
-      else localStorage.removeItem(KEY);
-    } catch {
-      /* ignore */
-    }
-  }
+  await requestTranslation(key, "مرحبا");
 }

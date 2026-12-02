@@ -1,21 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { AR } from "@/components/studio-site";
 import clientLogos from "@/data/snapshot/client_logos.json";
 import { testimonials as staticTestimonials, testimonialStats } from "@/lib/testimonials";
 import { fetchLiveReviews, type LiveReview } from "@/lib/reviews";
+import type { FeaturedCard } from "@/lib/featured-work";
+import { HOME_LAYOUT_MESSAGE, publishedHomeLayout, type HomeLayout, type HomeSection } from "@/lib/home-layout";
 
 /* Arabic homepage, studio layout: one statement, a 5-project slider, the studio line,
    client logos, client reviews, latest articles, contact. Ivory / wine / brand red. */
 
-
-const WORKS = [
-  { slug: "nook-cafe", name: "Nook Café", desc: "مقهى مختص في الرياض", meta: "هوية بصرية، ٢٠٢٦" },
-  { slug: "sinosynq", name: "SinoSynq", desc: "تجارة دولية", meta: "هوية بصرية", image: "08.webp" },
-  { slug: "amn-global-law-firm", name: "AMN للمحاماة", desc: "مكتب محاماة سعودي", meta: "هوية ودليل، ٢٠٢٤" },
-  { slug: "rakeeb", name: "ركيب", desc: "التراث على الطريق", meta: "هوية بصرية" },
-  { slug: "muwajada", name: "مواجدة", desc: "مركز استشارات نفسية", meta: "هوية بصرية، ٢٠٢٥", image: "22.webp" },
-];
 
 const monthFormat = new Intl.DateTimeFormat("ar-EG", { month: "long", year: "numeric", timeZone: "UTC" });
 
@@ -67,32 +61,44 @@ function usePrefersReducedMotion() {
   return reduce;
 }
 
-export function StudioHome({ posts, projectCount }: {
+export function StudioHome({ posts, projectCount, works }: {
   posts: { title: string; to: string; publishedAt: string | null }[];
   projectCount: number;
+  works: FeaturedCard[];
 }) {
   const reduce = usePrefersReducedMotion();
-  return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
-        <section className="hero g">
+  const [layout, setLayout] = useState(publishedHomeLayout);
+  useEffect(() => {
+    if (window.parent === window) return;
+    const update = (event: MessageEvent<{ type: string; layout: HomeLayout }>) => {
+      if (event.source === window.parent && event.origin === location.origin && event.data?.type === HOME_LAYOUT_MESSAGE) {
+        setLayout(event.data.layout);
+      }
+    };
+    window.addEventListener("message", update);
+    window.parent.postMessage({ type: `${HOME_LAYOUT_MESSAGE}:ready` }, location.origin);
+    return () => window.removeEventListener("message", update);
+  }, []);
+  const showWork = works.length > 0 && !layout.hidden.includes("work");
+  const sections: Record<HomeSection, React.ReactNode> = {
+    intro: <section className="hero g" id="intro" data-home-section="intro">
           <h1 className="rv">
-            هويات بصرية
+            {layout.intro.lineOne}
             <br />
-            لعلامات <em>طموحة.</em>
+            {layout.intro.lineTwo} <em>{layout.intro.emphasis}</em>
           </h1>
           <div className="hero-foot rv">
-            <p>استوديو يوسف رحاب لتصميم الهويات البصرية والملفات التعريفية، للشركات في السعودية والخليج ومصر.</p>
-            <a className="ul" href="#work">مختارات من الأعمال ↓</a>
+            <p>{layout.intro.description}</p>
+            <a className="ul" href={showWork ? "#work" : "/projects"}>{showWork ? "مختارات من الأعمال ↓" : "كل الأعمال ←"}</a>
           </div>
-        </section>
-        <WorkSlider reduce={reduce} projectCount={projectCount} />
-        <section className="studio g" id="studio">
+        </section>,
+    work: showWork ? <WorkSlider reduce={reduce} projectCount={projectCount} works={works} /> : null,
+    studio: <section className="studio g" id="studio" data-home-section="studio">
           <div className="lbl rv">
             <h2>الاستوديو</h2>
             <span>منذ ٢٠١٨</span>
           </div>
-          <p className="studio-txt rv">نبني لكل علامة لغة بصرية تشبهها، ولا تشبه غيرها.</p>
+          <p className="studio-txt rv">{layout.statement}</p>
           <div className="studio-row rv">
             <div className="caps">
               {CAPS.map((c) => (
@@ -101,10 +107,10 @@ export function StudioHome({ posts, projectCount }: {
             </div>
             <Link className="ul" to="/brief">ناقش مشروعك ←</Link>
           </div>
-        </section>
-        <Clients />
-        <Reviews reduce={reduce} />
-        <section className="latest g" id="latest">
+        </section>,
+    clients: <Clients />,
+    voices: <Reviews reduce={reduce} />,
+    latest: <section className="latest g" id="latest" data-home-section="latest">
           <div className="lbl rv">
             <h2>أحدث المقالات</h2>
             <Link className="ul" to="/insights">كل المقالات</Link>
@@ -116,12 +122,18 @@ export function StudioHome({ posts, projectCount }: {
               <span className="ar" aria-hidden="true">←</span>
             </a>
           ))}
-        </section>
+        </section>,
+  };
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <Fragment key={id}>{sections[id]}</Fragment>)}
     </>
   );
 }
 
-function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: number }) {
+function WorkSlider({ reduce, projectCount, works }: { reduce: boolean; projectCount: number; works: FeaturedCard[] }) {
   const track = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState(1);
   const [atStart, setAtStart] = useState(true);
@@ -141,7 +153,7 @@ function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: n
     const x = Math.abs(t.scrollLeft);
     const max = t.scrollWidth - t.clientWidth;
     const s = step() || 1;
-    setIdx(x > max - 4 ? WORKS.length : Math.min(WORKS.length, Math.round(x / s) + 1));
+    setIdx(x > max - 4 ? works.length : Math.min(works.length, Math.round(x / s) + 1));
     setAtStart(x < 4);
     setAtEnd(x > max - 4);
   };
@@ -177,19 +189,19 @@ function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: n
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
-  }, []);
+  }, [works.length]);
   // RTL: moving to the next slide scrolls toward negative scrollLeft.
   const go = (dir: 1 | -1) => track.current?.scrollBy({ left: -dir * step(), behavior: reduce ? "auto" : "smooth" });
 
   return (
-    <section className="work g" id="work">
+    <section className="work g" id="work" data-home-section="work">
       <div className="lbl rv">
         <h2>أعمال مختارة</h2>
-        <div className="sctl">
-          <span className="scount" aria-live="polite">{AR(idx)} / {AR(WORKS.length)}</span>
+        {works.length > 1 && <div className="sctl">
+          <span className="scount" aria-live="polite">{AR(idx)} / {AR(works.length)}</span>
           <button type="button" className="arr" aria-label="المشروع السابق" disabled={atStart} onClick={() => go(-1)}>→</button>
           <button type="button" className="arr" aria-label="المشروع التالي" disabled={atEnd} onClick={() => go(1)}>←</button>
-        </div>
+        </div>}
       </div>
       <div
         className="wtrack rv"
@@ -210,15 +222,15 @@ function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: n
           if (moved.current) { e.preventDefault(); e.stopPropagation(); moved.current = false; }
         }}
       >
-        {WORKS.map(({ slug, name, desc, meta, image = "thumb.webp" }, i) => (
-          <a className="ws" href={`/projects/branding/${slug}`} key={slug} draggable={false}>
+        {works.map(({ href, name, description, detail, image }, i) => (
+          <a className="ws" href={href} key={href} draggable={false}>
             <div className="work-image">
-              <img src={`/portfolio/${slug}/${image}`} alt="" draggable={false} loading={i < 2 ? "eager" : "lazy"} decoding="async" />
+              {image && <img src={image} alt="" draggable={false} loading={i < 2 ? "eager" : "lazy"} decoding="async" />}
             </div>
             <div className="work-caption">
               <div>
                 <h3 dir="auto">{name}</h3>
-                <p>{desc} <span aria-hidden="true">·</span> {meta}</p>
+                {(description || detail) && <p>{description}{description && detail && <span aria-hidden="true"> · </span>}{detail}</p>}
               </div>
               <span className="work-link-arrow" aria-hidden="true">↖</span>
             </div>
@@ -226,7 +238,7 @@ function WorkSlider({ reduce, projectCount }: { reduce: boolean; projectCount: n
         ))}
       </div>
       <div className="wfoot rv">
-        <div className="wbar" aria-hidden="true"><i style={{ width: `${(idx / WORKS.length) * 100}%` }} /></div>
+        <div className="wbar" aria-hidden="true"><i style={{ width: `${(idx / works.length) * 100}%` }} /></div>
         <a className="pill" href="/projects">كل الأعمال ({AR(projectCount)}) ←</a>
       </div>
     </section>
@@ -248,7 +260,7 @@ function Clients() {
     </div>
   );
   return (
-    <section className="clients g">
+    <section className="clients g" id="clients" data-home-section="clients">
       <div className="lbl rv">
         <h2>عملاء</h2>
         <button type="button" className="mpp" aria-pressed={paused} onClick={() => setPaused(!paused)}>
@@ -320,7 +332,7 @@ function Reviews({ reduce }: { reduce: boolean }) {
   const qClass = (s: string) => `${s.length > 190 ? "long" : ""}`;
 
   return (
-    <section className="voice g" id="voices">
+    <section className="voice g" id="voices" data-home-section="voices">
       <div className="lbl rv">
         <h2>آراء العملاء</h2>
         <span className="vrate">

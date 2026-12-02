@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Loader2, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ArrowDown, ArrowRight, ArrowUp, ChevronDown, Copy, ExternalLink, Eye, EyeOff, Plus, Search, Trash2, Upload } from "lucide-react";
 import { useAdmin } from "./store";
 import { COLLECTIONS, SEO_FILE, TEXTS_FILE, TEXT_SECTIONS_FILE, type Collection, type Section } from "./schema";
 import { BiInput, FieldEditor, Label, MediaPicker, TextInput, Thumb, Toggle, inputCls, type Options } from "./fields";
-import { listMedia, recentCommits } from "./github";
+import { listMedia, recentCommits, REPO } from "./github";
+import { useAdminResource } from "./useAdminResource";
 
 /* -------------------------------- helpers -------------------------------- */
 
@@ -39,7 +40,7 @@ function useOptions(): Options {
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: string; actions?: React.ReactNode; back?: () => void }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="admin-page-header mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {back && (
           <button type="button" onClick={back} className="mb-2 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
@@ -62,7 +63,7 @@ function SectionCard({ section, record, onChange, options }: { section: Section;
   const [open, setOpen] = useState(!section.collapsed);
   return (
     <Card>
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 text-start">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex w-full items-center justify-between gap-3 text-start">
         <h2 className="font-display text-base font-bold">{section.title}</h2>
         <ChevronDown className={`h-5 w-5 text-muted-foreground transition ${open ? "rotate-180" : ""}`} />
       </button>
@@ -295,7 +296,7 @@ function ItemEditor({ col, list, index, write, options, back }: { col: Collectio
   const rec = list[index];
   const patch = (p: Record<string, any>) => write(list.map((x, i) => (i === index ? { ...x, ...p, ...("updated_at" in x ? { updated_at: new Date().toISOString() } : {}) } : x)));
   const vis = !col.visibility || rec[col.visibility.key] === col.visibility.on;
-  useEffect(() => window.scrollTo({ top: 0 }), [index]);
+  useEffect(() => { window.scrollTo({ top: 0 }); }, [index]);
   return (
     <div>
       <PageHeader
@@ -457,14 +458,26 @@ function SeoImage({ value, onChange }: { value: string; onChange: (v: string) =>
 /* ------------------------------ media library ---------------------------- */
 
 export function MediaLibraryPage() {
-  const { uploads } = useAdmin();
-  const [items, setItems] = useState<{ url: string; size: number }[] | null>(null);
+  const { uploads, deploy } = useAdmin();
+  const { data: items, failed, retry } = useAdminResource(listMedia, true, deploy?.state === "done" ? deploy.sha : undefined);
   const [copied, setCopied] = useState<string | null>(null);
+  const [copyError, setCopyError] = useState(false);
   const [picker, setPicker] = useState(false);
-  useEffect(() => {
-    listMedia().then(setItems).catch(() => setItems([]));
-  }, [uploads.length]);
+  const [query, setQuery] = useState("");
   const total = (items ?? []).reduce((s, x) => s + x.size, 0);
+  const pending = new Set(uploads.map((upload) => upload.url));
+  const visible = [...uploads, ...(items ?? []).filter((item) => !pending.has(item.url))]
+    .filter((item) => item.url.toLowerCase().includes(query.trim().toLowerCase()));
+  const copy = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(url);
+      setCopyError(false);
+    } catch {
+      setCopied(null);
+      setCopyError(true);
+    }
+  };
   return (
     <div>
       <PageHeader
@@ -472,15 +485,21 @@ export function MediaLibraryPage() {
         description="كل الصور والملفات اللي على الموقع. الصور اللي بترفعها بتتحوّل تلقائي لـ WebP بجودة عالية عشان الموقع يفضل سريع."
         actions={<button type="button" onClick={() => setPicker(true)} className={btnDark}><Upload className="h-4 w-4" /> رفع صور</button>}
       />
-      {items && <div className="mb-4 text-sm text-muted-foreground">{items.length} ملف · {(total / 1e6).toFixed(1)} ميجا</div>}
-      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-        {items === null && <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />}
-        {[...uploads.map((u) => ({ url: u.url, size: u.bytes, pending: true })), ...(items ?? [])].map((m: any) => (
-          <button key={m.url} type="button" onClick={() => { navigator.clipboard?.writeText(m.url); setCopied(m.url); setTimeout(() => setCopied(null), 1500); }} className="group relative overflow-hidden rounded-2xl border border-border bg-card text-start" title="دوس عشان تنسخ الرابط">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <input type="search" aria-label="بحث في مكتبة الصور" placeholder="دوّر باسم الملف…" value={query} onChange={(e) => setQuery(e.target.value)} className={`${inputCls} max-w-sm`} />
+        {items && <span className="text-sm text-muted-foreground">{items.length} ملف · {(total / 1e6).toFixed(1)} ميجا</span>}
+      </div>
+      {failed && <p role="alert" className="mb-4 text-sm text-red-800">مقدرتش أحمّل مكتبة الصور. <button type="button" className="font-semibold underline" onClick={retry}>حاول تاني</button></p>}
+      {copyError && <p role="alert" className="mb-4 text-sm text-red-800">المتصفح رفض نسخ الرابط.</p>}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
+        {!items && !failed && <p role="status" className="col-span-full text-sm text-muted-foreground">جاري تحميل الصور…</p>}
+        {items && !visible.length && <p className="col-span-full text-sm text-muted-foreground">مفيش ملفات مطابقة.</p>}
+        {visible.map((m) => (
+          <button key={m.url} type="button" onClick={() => copy(m.url)} className="group relative overflow-hidden rounded-2xl border border-border bg-card text-start" title="دوس عشان تنسخ الرابط">
             <Thumb url={m.url} className="aspect-square w-full" />
             <div className="truncate px-2 py-1.5 text-[10px] text-muted-foreground" dir="ltr">{m.url.split("/").pop()}</div>
-            {m.pending && <span className="absolute start-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold">لسه متنشرش</span>}
-            {copied === m.url && <span className="absolute inset-0 grid place-items-center bg-black/60 text-sm font-semibold text-white">اتنسخ الرابط</span>}
+            {pending.has(m.url) && <span className="absolute start-2 top-2 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-bold">لسه متنشرش</span>}
+            {copied === m.url && <span role="status" className="absolute inset-0 grid place-items-center bg-black/60 text-sm font-semibold text-white">اتنسخ الرابط</span>}
           </button>
         ))}
       </div>
@@ -492,21 +511,22 @@ export function MediaLibraryPage() {
 
 /* --------------------------------- history -------------------------------- */
 
+const loadHistory = () => recentCommits(25);
+
 export function HistoryPage() {
-  const [list, setList] = useState<{ sha: string; message: string; date: string }[] | null>(null);
-  useEffect(() => {
-    recentCommits(25).then(setList).catch(() => setList([]));
-  }, []);
+  const { data: list, failed, retry } = useAdminResource(loadHistory);
   return (
     <div>
-      <PageHeader title="سجل التعديلات" description="كل تعديل اتنشر على الموقع. لو حاجة باظت، قول لـ Claude «رجّع الموقع لنسخة يوم كذا» وهيرجّعها." />
+      <PageHeader title="سجل التعديلات" description="آخر تحديثات الفرع الرئيسي. افتح أي تعديل على GitHub عشان تشوف محتواه بالتفصيل." />
       <Card className="p-0 sm:p-0">
-        {list === null && <div className="p-6"><Loader2 className="h-5 w-5 animate-spin text-muted-foreground" /></div>}
+        {!list && !failed && <p role="status" className="p-6 text-sm text-muted-foreground">جاري تحميل سجل التعديلات…</p>}
+        {failed && <p role="alert" className="p-6 text-sm text-red-800">مقدرتش أحمّل السجل. <button type="button" onClick={retry} className="font-semibold underline">حاول تاني</button></p>}
+        {list?.length === 0 && <p className="p-6 text-sm text-muted-foreground">مفيش تعديلات في السجل.</p>}
         {list?.map((c) => (
-          <div key={c.sha} className="flex items-center justify-between gap-4 border-b border-border px-5 py-3.5 last:border-0">
-            <div className="min-w-0 truncate text-sm">{c.message}</div>
-            <div className="shrink-0 text-xs text-muted-foreground" dir="ltr">{new Date(c.date).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</div>
-          </div>
+          <a key={c.sha} href={`https://github.com/${REPO.owner}/${REPO.name}/commit/${c.sha}`} target="_blank" rel="noopener noreferrer" className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-5 py-3.5 last:border-0 hover:bg-muted">
+            <span className="min-w-0 break-words text-sm" dir="auto">{c.message}</span>
+            <span className="inline-flex shrink-0 items-center gap-2 text-xs text-muted-foreground"><time dateTime={c.date}>{new Date(c.date).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" })}</time><ExternalLink className="size-3.5" /></span>
+          </a>
         ))}
       </Card>
     </div>

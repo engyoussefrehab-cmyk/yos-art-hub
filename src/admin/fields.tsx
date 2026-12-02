@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ImagePlus, Images, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { translateArToEn, useAi } from "./translate";
 import { useAdmin } from "./store";
 import { prepareUpload } from "./images";
 import { listMedia } from "./github";
+import { useAdminResource } from "./useAdminResource";
 import type { Field } from "./schema";
 
 /* ------------------------------ primitives ------------------------------ */
@@ -188,12 +190,12 @@ export function Thumb({ url, className = "", fit = "cover" }: { url?: string | n
   const src = previewFor(url);
   if (!src) return <div className={`grid place-items-center bg-muted text-muted-foreground ${className}`}><Images className="h-5 w-5 opacity-50" /></div>;
   if (/\.pdf$/i.test(src)) return <div className={`grid place-items-center bg-muted text-xs font-bold ${className}`}>PDF</div>;
-  return <img src={src} alt="" loading="lazy" className={`object-${fit} ${className}`} />;
+  return <img src={src} alt="" loading="lazy" className={`${fit === "contain" ? "object-contain" : "object-cover"} ${className}`} />;
 }
 
 export function MediaPicker({ open, onClose, onPick, multiple }: { open: boolean; onClose: () => void; onPick: (urls: string[]) => void; multiple?: boolean }) {
   const { uploads } = useAdmin();
-  const [items, setItems] = useState<{ url: string; size: number }[] | null>(null);
+  const { data: items, failed, retry } = useAdminResource(listMedia, open);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string[]>([]);
   const { upload, busy, err } = useUploader();
@@ -201,32 +203,37 @@ export function MediaPicker({ open, onClose, onPick, multiple }: { open: boolean
   useEffect(() => {
     if (!open) return;
     setSel([]);
-    listMedia().then(setItems).catch(() => setItems([]));
+    setQ("");
   }, [open]);
   const all = useMemo(() => {
     const pending = uploads.map((u) => ({ url: u.url, size: u.bytes }));
-    const list = [...pending, ...(items ?? [])];
+    const list = [...pending, ...(items ?? []).filter((item) => !pending.some((upload) => upload.url === item.url))];
     return list.filter((x) => !/\.pdf$/i.test(x.url) && x.url.toLowerCase().includes(q.toLowerCase()));
   }, [items, uploads, q]);
   if (!open) return null;
   const toggle = (u: string) => setSel((s) => (multiple ? (s.includes(u) ? s.filter((x) => x !== u) : [...s, u]) : [u]));
   return (
-    <div className="fixed inset-0 z-[300] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-card shadow-2xl sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center gap-3 border-b border-border p-4">
-          <div className="font-display text-lg font-bold">مكتبة الصور</div>
-          <input placeholder="بحث…" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} max-w-xs py-2`} />
+    <Dialog.Root open={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Dialog.Portal>
+      <Dialog.Overlay className="fixed inset-0 z-[300] bg-black/50 backdrop-blur-sm" />
+      <Dialog.Content dir="rtl" className="admin-surface admin-panel fixed inset-x-0 bottom-0 z-[301] mx-auto flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl shadow-2xl sm:bottom-auto sm:top-1/2 sm:w-[calc(100%-32px)] sm:-translate-y-1/2 sm:rounded-3xl">
+        <Dialog.Description className="sr-only">ابحث عن صورة أو ارفع صورة من جهازك.</Dialog.Description>
+        <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
+          <Dialog.Title className="font-display text-lg font-bold">مكتبة الصور</Dialog.Title>
+          <input type="search" aria-label="بحث في اختيار الصور" placeholder="بحث…" value={q} onChange={(e) => setQ(e.target.value)} className={`${inputCls} order-last py-2 sm:order-none sm:max-w-xs`} />
           <button type="button" onClick={() => fileRef.current?.click()} className="ms-auto inline-flex items-center gap-2 rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white">
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} رفع صور
           </button>
           <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={async (e) => { if (e.target.files) { const u = await upload(e.target.files); setSel((s) => (multiple ? [...s, ...u] : u.slice(-1))); } e.target.value = ""; }} />
-          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-muted" aria-label="إغلاق"><X className="h-5 w-5" /></button>
+          <Dialog.Close className="rounded-full p-2 hover:bg-muted" aria-label="إغلاق"><X className="h-5 w-5" /></Dialog.Close>
         </div>
         {err && <div className="bg-red-50 px-4 py-2 text-sm text-red-700">{err}</div>}
         <div className="grid flex-1 grid-cols-3 gap-2 overflow-y-auto p-4 sm:grid-cols-5 lg:grid-cols-6">
-          {items === null && <div className="col-span-full py-16 text-center text-muted-foreground"><Loader2 className="mx-auto h-6 w-6 animate-spin" /></div>}
+          {items === null && !failed && <p role="status" className="col-span-full py-6 text-center text-sm text-muted-foreground">جاري تحميل الصور…</p>}
+          {failed && <p role="alert" className="col-span-full text-sm text-red-800">مقدرتش أحمّل الصور. <button type="button" className="font-semibold underline" onClick={retry}>حاول تاني</button></p>}
+          {items && !all.length && <p className="col-span-full text-sm text-muted-foreground">مفيش صور مطابقة.</p>}
           {all.map((m) => (
-            <button key={m.url} type="button" onClick={() => toggle(m.url)} className={`group relative aspect-square overflow-hidden rounded-xl border-2 transition ${sel.includes(m.url) ? "border-accent ring-4 ring-accent/20" : "border-transparent hover:border-border"}`} title={m.url}>
+            <button key={m.url} type="button" onClick={() => toggle(m.url)} aria-label={m.url.split("/").pop()} aria-pressed={sel.includes(m.url)} className={`group relative aspect-square overflow-hidden rounded-xl border-2 transition ${sel.includes(m.url) ? "border-accent ring-4 ring-accent/20" : "border-transparent hover:border-border"}`} title={m.url}>
               <Thumb url={m.url} className="h-full w-full" />
               {sel.includes(m.url) && <span className="absolute end-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-accent text-xs font-bold text-white">{multiple ? sel.indexOf(m.url) + 1 : "✓"}</span>}
             </button>
@@ -236,8 +243,9 @@ export function MediaPicker({ open, onClose, onPick, multiple }: { open: boolean
           <div className="text-sm text-muted-foreground">{sel.length ? `${sel.length} مختارة` : "اختار صورة"}</div>
           <button type="button" disabled={!sel.length} onClick={() => { onPick(sel); onClose(); }} className="rounded-full bg-accent px-6 py-2.5 text-sm font-bold text-accent-foreground disabled:opacity-40">استخدام</button>
         </div>
-      </div>
-    </div>
+      </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 

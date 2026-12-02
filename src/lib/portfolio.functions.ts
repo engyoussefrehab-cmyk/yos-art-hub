@@ -98,8 +98,8 @@ export const countPublishedPortfolio = createServerFn({ method: "GET" }).handler
 });
 
 export const listPortfolio = createServerFn({ method: "GET" })
-  .inputValidator((d: { category?: string }) => d)
-  .handler(async ({ data }) => {
+  .inputValidator((d: { category?: string; ids?: string[] }) => d)
+  .handler(async ({ data }: { data: { category?: string; ids?: string[] } }): Promise<PortfolioDTO[]> => {
     const supabase = publicClient();
     let q = supabase
       .from("portfolio_projects")
@@ -107,6 +107,7 @@ export const listPortfolio = createServerFn({ method: "GET" })
       .eq("status", "published")
       .order("sort_order", { ascending: true });
     if (data.category) q = q.eq("category_slug", data.category);
+    if (data.ids) q = q.in("id", data.ids);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
     return (rows ?? []).map(mapRow);

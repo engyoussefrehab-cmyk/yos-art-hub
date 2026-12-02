@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Monitor, MousePointerClick, Navigation, RefreshCw, Smartphone, X } from "lucide-react";
+import { ExternalLink, Layers3, Monitor, MousePointerClick, Navigation, RefreshCw, Settings2, Smartphone, X } from "lucide-react";
+import { HOME_LAYOUT_FILE, HOME_LAYOUT_MESSAGE, isHomeSection, type HomeLayout, type HomeSection } from "@/lib/home-layout";
+import { HomeSectionList, HomeSectionSettings } from "./HomeSectionSettings";
 import { useAdmin } from "./store";
 import { COLLECTIONS, TEXTS_FILE, type Collection, type Field } from "./schema";
 import { BiInput, FieldEditor, type Options } from "./fields";
@@ -113,21 +115,33 @@ const PAGES = [
   { path: "/projects/", label: "المشاريع" },
   { path: "/contact/", label: "تواصل" },
   { path: "/insights/", label: "المقالات" },
+  { path: "/tools/", label: "الأدوات" },
+  { path: "/brief/", label: "نموذج المشروع" },
+  { path: "/quote-request/", label: "طلب تسعير" },
 ];
 
 const STYLE = `
 [data-yr-hover]{outline:2px dashed #FF4848!important;outline-offset:4px!important;cursor:pointer!important;border-radius:4px}
 [data-yr-sel]{outline:3px solid #FF4848!important;outline-offset:4px!important;border-radius:4px;box-shadow:0 0 0 8px rgba(255,72,72,.12)!important}
 img[data-yr-hover],img[data-yr-sel]{outline-offset:-3px!important}
+[data-yr-section-active]{outline:2px solid #a1243d!important;outline-offset:-2px!important}
+.yrh .rv{opacity:1!important;transform:none!important}
 `;
 
-export function VisualEditor({ openInCollection }: { openInCollection: (colId: string, index: number | null) => void }) {
+export function VisualEditor({ openInCollection, openView }: { openInCollection: (colId: string, index: number | null) => void; openView: (id: string) => void }) {
   const { get, set, isDirty, previewFor } = useAdmin();
   const index = useIndex();
   const frame = useRef<HTMLIFrameElement>(null);
+  const inspector = useRef<HTMLElement>(null);
+  const layout = get<HomeLayout>(HOME_LAYOUT_FILE);
+  const draftLayout = useRef(layout);
+  draftLayout.current = layout;
+  const [section, setSection] = useState<HomeSection | null>(null);
+  const [compactPane, setCompactPane] = useState<"sections" | "preview" | "settings">("preview");
   const [path, setPath] = useState(() => {
     try {
-      return sessionStorage.getItem("yr_visual_path") || "/";
+      const saved = sessionStorage.getItem("yr_visual_path");
+      return saved && /^\/(?!\/|admin(?:\/|$))[^\\]*$/.test(saved) ? saved : "/";
     } catch {
       return "/";
     }
@@ -141,6 +155,42 @@ export function VisualEditor({ openInCollection }: { openInCollection: (colId: s
   modeRef.current = mode;
   const indexRef = useRef(index);
   indexRef.current = index;
+
+  const syncHome = useCallback(() => {
+    frame.current?.contentWindow?.postMessage({ type: HOME_LAYOUT_MESSAGE, layout: draftLayout.current }, location.origin);
+  }, []);
+
+  useEffect(() => {
+    const onReady = (event: MessageEvent) => {
+      if (event.origin === location.origin && event.source === frame.current?.contentWindow && event.data?.type === `${HOME_LAYOUT_MESSAGE}:ready`) syncHome();
+    };
+    window.addEventListener("message", onReady);
+    return () => window.removeEventListener("message", onReady);
+  }, [syncHome]);
+
+  useEffect(() => { syncHome(); }, [layout, syncHome]);
+
+  const highlightSection = useCallback((id?: HomeSection, scroll = false) => {
+    const doc = frame.current?.contentDocument;
+    doc?.querySelectorAll("[data-yr-section-active], [data-yr-sel]").forEach((element) => {
+      element.removeAttribute("data-yr-section-active");
+      element.removeAttribute("data-yr-sel");
+    });
+    const target = id && doc?.querySelector(`[data-home-section="${id}"]`);
+    if (!target) return;
+    target.setAttribute("data-yr-section-active", "");
+    const win = doc?.defaultView;
+    if (scroll && win) win.scrollTo({ top: target.getBoundingClientRect().top + win.scrollY - 80 });
+  }, []);
+
+  const chooseSection = useCallback((id: HomeSection, scroll: boolean) => {
+    setSel(null);
+    setSection(id);
+    setCompactPane("settings");
+    highlightSection(id, scroll);
+  }, [highlightSection]);
+
+  const changeLayout = (update: (draft: HomeLayout) => HomeLayout) => set(HOME_LAYOUT_FILE, update);
 
   const options: Options = useMemo(() => {
     const cats = get<any[]>("src/data/snapshot/project_categories.json") ?? [];
@@ -199,6 +249,7 @@ export function VisualEditor({ openInCollection }: { openInCollection: (colId: s
     const st = doc.createElement("style");
     st.textContent = STYLE;
     doc.head.appendChild(st);
+    syncHome();
     let hovered: Element | null = null;
     const clearHover = () => {
       hovered?.removeAttribute("data-yr-hover");
@@ -223,6 +274,13 @@ export function VisualEditor({ openInCollection }: { openInCollection: (colId: s
         e.preventDefault();
         e.stopPropagation();
         const me = e as MouseEvent;
+        const homeSection = (me.target as Element).closest?.("[data-home-section]")?.getAttribute("data-home-section");
+        if (isHomeSection(homeSection)) {
+          chooseSection(homeSection, false);
+          return;
+        }
+        setSection(null);
+        setCompactPane("settings");
         const r = resolve(e.target as Element, { x: me.clientX, y: me.clientY, doc });
         doc.querySelectorAll("[data-yr-sel]").forEach((x) => x.removeAttribute("data-yr-sel"));
         if (r) {
@@ -235,10 +293,12 @@ export function VisualEditor({ openInCollection }: { openInCollection: (colId: s
     );
     // forms on the preview should never send anything
     doc.addEventListener("submit", (e) => e.preventDefault(), true);
-  }, [resolve]);
+  }, [resolve, syncHome, chooseSection]);
 
   const go = (p: string) => {
     setSel(null);
+    setSection(null);
+    setCompactPane("preview");
     setPath(p);
     setFrameKey((k) => k + 1);
     try {
@@ -290,43 +350,51 @@ export function VisualEditor({ openInCollection }: { openInCollection: (colId: s
   };
 
   const width = device === "mobile" ? 390 : undefined;
+  const isHome = path === "/";
 
   return (
-    <div className="-mx-4 -mt-6 flex h-[calc(100vh-4rem)] flex-col sm:-mx-8 sm:-mt-8 lg:flex-row">
-      {/* preview */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#ececec]">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border bg-background px-3 py-2">
-          <select value={PAGES.some((p) => p.path === path) ? path : ""} onChange={(e) => e.target.value && go(e.target.value)} className="rounded-full border border-border bg-background px-3 py-1.5 text-sm">
-            {!PAGES.some((p) => p.path === path) && <option value="">{decodeURI(path)}</option>}
+    <div className="admin-editor overflow-hidden rounded-2xl border border-border bg-card" data-compact-pane={compactPane}>
+      <div className="admin-editor-toolbar flex flex-wrap items-center gap-2 border-b border-border bg-card px-3 py-2">
+          <h1 className="me-2 text-sm font-bold">تصميم الموقع</h1>
+          <select aria-label="صفحة المعاينة" value={PAGES.some((p) => p.path === path) ? path : ""} onChange={(e) => e.target.value && go(e.target.value)} className="max-w-full rounded-full border border-border bg-background px-3 py-1.5 text-sm">
+            {!PAGES.some((p) => p.path === path) && <option value="">{path}</option>}
             {PAGES.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
           </select>
           <div className="inline-flex rounded-full border border-border bg-muted p-0.5 text-xs font-semibold">
-            <button type="button" onClick={() => setMode("edit")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${mode === "edit" ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}><MousePointerClick className="h-3.5 w-3.5" /> تعديل</button>
-            <button type="button" onClick={() => { setMode("browse"); setSel(null); }} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${mode === "browse" ? "bg-ink text-white" : "text-muted-foreground"}`}><Navigation className="h-3.5 w-3.5" /> تصفّح</button>
+            <button type="button" aria-pressed={mode === "edit"} onClick={() => setMode("edit")} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${mode === "edit" ? "bg-accent text-accent-foreground" : "text-muted-foreground"}`}><MousePointerClick className="h-3.5 w-3.5" /> تعديل</button>
+            <button type="button" aria-pressed={mode === "browse"} onClick={() => { setMode("browse"); setSel(null); }} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 ${mode === "browse" ? "bg-ink text-white" : "text-muted-foreground"}`}><Navigation className="h-3.5 w-3.5" /> تصفّح</button>
           </div>
           <div className="inline-flex rounded-full border border-border bg-muted p-0.5">
-            <button type="button" onClick={() => setDevice("desktop")} className={`rounded-full p-1.5 ${device === "desktop" ? "bg-background shadow-sm" : "text-muted-foreground"}`} aria-label="كمبيوتر"><Monitor className="h-4 w-4" /></button>
-            <button type="button" onClick={() => setDevice("mobile")} className={`rounded-full p-1.5 ${device === "mobile" ? "bg-background shadow-sm" : "text-muted-foreground"}`} aria-label="موبايل"><Smartphone className="h-4 w-4" /></button>
+            <button type="button" aria-pressed={device === "desktop"} onClick={() => setDevice("desktop")} className={`rounded-full p-1.5 ${device === "desktop" ? "bg-background shadow-sm" : "text-muted-foreground"}`} aria-label="كمبيوتر"><Monitor className="h-4 w-4" /></button>
+            <button type="button" aria-pressed={device === "mobile"} onClick={() => setDevice("mobile")} className={`rounded-full p-1.5 ${device === "mobile" ? "bg-background shadow-sm" : "text-muted-foreground"}`} aria-label="موبايل"><Smartphone className="h-4 w-4" /></button>
           </div>
-          <button type="button" onClick={() => go(path)} className="rounded-full p-2 text-muted-foreground hover:bg-muted" title="تحديث المعاينة"><RefreshCw className="h-4 w-4" /></button>
+          <button type="button" onClick={() => go(path)} className="rounded-full p-2 text-muted-foreground hover:bg-muted" aria-label="تحديث المعاينة"><RefreshCw className="h-4 w-4" /></button>
           <a href={path} target="_blank" rel="noreferrer" className="ms-auto hidden items-center gap-1 text-xs text-muted-foreground hover:text-foreground sm:inline-flex"><ExternalLink className="h-3.5 w-3.5" /> فتح الصفحة</a>
-        </div>
-        <div className="flex min-h-0 flex-1 justify-center overflow-auto p-0 sm:p-4">
+      </div>
+      <nav className="admin-editor-tabs flex gap-1 border-b border-border px-3 py-2" aria-label="لوحات المحرر">
+        <button type="button" aria-pressed={compactPane === "sections"} onClick={() => setCompactPane("sections")} className="rounded-lg px-3 py-2 text-sm">الأقسام</button>
+        <button type="button" aria-pressed={compactPane === "preview"} onClick={() => { setCompactPane("preview"); if (section) requestAnimationFrame(() => highlightSection(section, true)); }} className="rounded-lg px-3 py-2 text-sm">المعاينة</button>
+        <button type="button" aria-pressed={compactPane === "settings"} onClick={() => setCompactPane("settings")} className="rounded-lg px-3 py-2 text-sm">الإعدادات</button>
+      </nav>
+      <aside className="admin-editor-sections border-e border-border p-3" aria-label="أقسام الصفحة">
+        <h2 className="mb-3 flex items-center gap-2 text-sm font-bold"><Layers3 className="size-4" /> أقسام الصفحة</h2>
+        {isHome ? <HomeSectionList layout={layout} selected={section} choose={(id) => chooseSection(id, true)} change={changeLayout} /> : <p className="text-sm leading-relaxed text-muted-foreground">اختار نص أو صورة في المعاينة عشان تفتح إعداداتها.</p>}
+      </aside>
+      <div className="admin-editor-preview flex min-h-0 min-w-0 justify-center bg-muted p-0 sm:p-3">
           <iframe
             key={frameKey}
             ref={frame}
             src={path}
             onLoad={onLoad}
             title="معاينة الموقع"
-            className={`h-full bg-white ${device === "mobile" ? "rounded-[28px] border-[10px] border-ink shadow-2xl" : "w-full sm:rounded-xl sm:shadow-lg"}`}
-            style={width ? { width: width + 20, minHeight: 640 } : undefined}
+            className={`h-full min-h-96 bg-white ${device === "mobile" ? "max-w-full rounded-xl border-4 border-ink sm:rounded-3xl sm:border-8" : "w-full sm:rounded-xl sm:shadow-sm"}`}
+            style={width ? { width: width + 16 } : undefined}
           />
-        </div>
       </div>
 
-      {/* side panel */}
-      <aside className="max-h-[48vh] shrink-0 overflow-y-auto border-t border-border bg-card lg:max-h-none lg:w-[400px] lg:border-s lg:border-t-0">
-        {!sel ? (
+      <aside ref={inspector} className="admin-editor-settings border-s border-border bg-card" aria-label="إعدادات العنصر">
+        <h2 className="flex items-center gap-2 border-b border-border px-4 py-3 text-sm font-bold"><Settings2 className="size-4" /> الإعدادات</h2>
+        {isHome && section ? <HomeSectionSettings section={section} layout={layout} change={changeLayout} openView={openView} /> : !sel ? (
           <div className="p-6 text-sm leading-relaxed text-muted-foreground">
             <div className="mb-3 font-display text-lg font-bold text-foreground">المحرر المرئي</div>
             {mode === "edit" ? (

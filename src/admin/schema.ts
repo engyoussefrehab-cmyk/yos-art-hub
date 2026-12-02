@@ -1,3 +1,6 @@
+import { FEATURED_WORK_FILE } from "@/lib/featured-work";
+import { HOME_LAYOUT_FILE } from "@/lib/home-layout";
+
 // What the dashboard can edit, and how each field looks.
 // Every content file of the site is listed here. Fields not listed are kept
 // untouched when saving.
@@ -502,15 +505,16 @@ export const SEO_FILE = "src/content/seo.json";
 
 /** Every file the dashboard loads (and may write). */
 export const CONTENT_FILES: { path: string }[] = Array.from(
-  new Set([TEXTS_FILE, TEXT_SECTIONS_FILE, SEO_FILE, ...COLLECTIONS.map((c) => c.file)]),
+  new Set([TEXTS_FILE, TEXT_SECTIONS_FILE, SEO_FILE, FEATURED_WORK_FILE, HOME_LAYOUT_FILE, ...COLLECTIONS.map((c) => c.file)]),
 ).map((path) => ({ path }));
 
 export const NAV_GROUPS: { title: string; items: { id: string; title: string }[] }[] = [
-  { title: "الرئيسية", items: [{ id: "home", title: "نظرة عامة" }] },
-  { title: "المحتوى", items: [{ id: "visual", title: "المحرر المرئي ✦" }, { id: "texts", title: "نصوص الموقع" }, { id: "projects", title: "المشاريع" }, { id: "categories", title: "أقسام المشاريع" }, { id: "media", title: "مكتبة الصور" }] },
+  { title: "مساحة العمل", items: [{ id: "home", title: "نظرة عامة" }, { id: "crm", title: "إدارة العملاء" }] },
+  { title: "المحتوى", items: [{ id: "visual", title: "تصميم الموقع" }, { id: "texts", title: "نصوص الموقع" }, { id: "projects", title: "المشاريع" }, { id: "categories", title: "أقسام المشاريع" }, { id: "media", title: "مكتبة الصور" }] },
   {
     title: "الصفحة الرئيسية",
     items: [
+      { id: "featuredWork", title: "أعمال مختارة" },
       { id: "services", title: "الخدمات" },
       { id: "methodology", title: "منهجية العمل — العنوان" },
       { id: "steps", title: "منهجية العمل — الخطوات" },

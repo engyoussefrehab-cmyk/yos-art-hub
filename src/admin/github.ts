@@ -125,67 +125,65 @@ export async function listMedia(): Promise<{ url: string; size: number }[]> {
 export type FileChange ={ path: string; text?: string; bytes?: Uint8Array; delete?: boolean };
 
 /**
- * Commits every change in one commit on top of the current branch head.
- * Retries on a race with another commit (each change replaces whole files).
+ * Commits whole-file replacements on top of the head already checked by the caller.
  */
-export async function commitChanges(changes: FileChange[], message: string): Promise<string> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const parent = await headSha();
-    const parentCommit = await gh<{ tree: { sha: string } }>(`${repoPath}/git/commits/${parent}`);
-    const tree = await Promise.all(
-      changes.map(async (c) => {
-        if (c.delete) return { path: c.path, mode: "100644", type: "blob", sha: null };
-        const content = c.bytes ? bytesToB64(c.bytes) : bytesToB64(new TextEncoder().encode(c.text ?? ""));
-        const blob = await gh<{ sha: string }>(`${repoPath}/git/blobs`, {
-          method: "POST",
-          body: JSON.stringify({ content, encoding: "base64" }),
-        });
-        return { path: c.path, mode: "100644", type: "blob", sha: blob.sha };
-      }),
-    );
-    const newTree = await gh<{ sha: string }>(`${repoPath}/git/trees`, {
-      method: "POST",
-      body: JSON.stringify({ base_tree: parentCommit.tree.sha, tree }),
-    });
-    const commit = await gh<{ sha: string }>(`${repoPath}/git/commits`, {
-      method: "POST",
-      body: JSON.stringify({ message, tree: newTree.sha, parents: [parent] }),
-    });
-    try {
-      await gh(`${repoPath}/git/refs/heads/${REPO.branch}`, {
-        method: "PATCH",
-        body: JSON.stringify({ sha: commit.sha, force: false }),
+export async function commitChanges(changes: FileChange[], message: string, parent: string): Promise<string> {
+  const parentCommit = await gh<{ tree: { sha: string } }>(`${repoPath}/git/commits/${parent}`);
+  const tree = await Promise.all(
+    changes.map(async (c) => {
+      if (c.delete) return { path: c.path, mode: "100644", type: "blob", sha: null };
+      const content = c.bytes ? bytesToB64(c.bytes) : bytesToB64(new TextEncoder().encode(c.text ?? ""));
+      const blob = await gh<{ sha: string }>(`${repoPath}/git/blobs`, {
+        method: "POST",
+        body: JSON.stringify({ content, encoding: "base64" }),
       });
-      return commit.sha;
-    } catch (e) {
-      if (e instanceof GitHubError && (e.status === 422 || e.status === 409) && attempt < 2) continue;
-      throw e;
+      return { path: c.path, mode: "100644", type: "blob", sha: blob.sha };
+    }),
+  );
+  const newTree = await gh<{ sha: string }>(`${repoPath}/git/trees`, {
+    method: "POST",
+    body: JSON.stringify({ base_tree: parentCommit.tree.sha, tree }),
+  });
+  const commit = await gh<{ sha: string }>(`${repoPath}/git/commits`, {
+    method: "POST",
+    body: JSON.stringify({ message, tree: newTree.sha, parents: [parent] }),
+  });
+  try {
+    await gh(`${repoPath}/git/refs/heads/${REPO.branch}`, {
+      method: "PATCH",
+      body: JSON.stringify({ sha: commit.sha, force: false }),
+    });
+    return commit.sha;
+  } catch (e) {
+    if (e instanceof GitHubError && (e.status === 422 || e.status === 409)) {
+      const latest = await headSha().catch(() => parent);
+      if (latest !== parent) throw new GitHubError("branch-changed", 409);
     }
+    throw e;
   }
-  throw new GitHubError("conflict", 409);
 }
 
 export type DeployState = "queued" | "building" | "done" | "failed" | "unknown";
 
 /** Status of the deploy workflow run for a commit. */
 export async function deployStatus(sha: string): Promise<DeployState> {
-  try {
-    const runs = await gh<{ workflow_runs: { status: string; conclusion: string | null }[] }>(
-      `${repoPath}/actions/runs?head_sha=${sha}&per_page=5`,
-    );
-    const run = runs.workflow_runs[0];
-    if (!run) return "queued";
-    if (run.status !== "completed") return run.status === "in_progress" ? "building" : "queued";
-    return run.conclusion === "success" ? "done" : "failed";
-  } catch {
-    return "unknown";
-  }
+try {
+  const runs = await gh<{ workflow_runs: { status: string; conclusion: string | null }[] }>(
+    `${repoPath}/actions/runs?head_sha=${sha}&per_page=5`,
+  );
+  const run = runs.workflow_runs[0];
+  if (!run) return "queued";
+  if (run.status !== "completed") return run.status === "in_progress" ? "building" : "queued";
+  return run.conclusion === "success" ? "done" : "failed";
+} catch {
+  return "unknown";
+}
 }
 
 /** Recent commits made to the site (for the history panel). */
 export async function recentCommits(n = 15): Promise<{ sha: string; message: string; date: string }[]> {
-  const list = await gh<{ sha: string; commit: { message: string; author: { date: string } } }[]>(
-    `${repoPath}/commits?sha=${REPO.branch}&per_page=${n}`,
-  );
-  return list.map((c) => ({ sha: c.sha, message: c.commit.message.split("\n")[0], date: c.commit.author.date }));
+const list = await gh<{ sha: string; commit: { message: string; author: { date: string } } }[]>(
+  `${repoPath}/commits?sha=${REPO.branch}&per_page=${n}`,
+);
+return list.map((c) => ({ sha: c.sha, message: c.commit.message.split("\n")[0], date: c.commit.author.date }));
 }
