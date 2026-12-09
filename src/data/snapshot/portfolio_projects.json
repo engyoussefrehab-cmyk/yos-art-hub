@@ -12636,6 +12636,188 @@
     "client_logo_url": null
   },
   {
+    "id": "03d60367-12d5-4fa2-91df-2db170ea36ad",
+    "slug": "girzaa",
+    "name_ar": "غِرزة",
+    "name_en": "Girzaa",
+    "client": null,
+    "industry": "الأقمشة والمنتجات المخيطة",
+    "category_slug": "branding",
+    "short_description_ar": "هوية بصرية فاخرة لمنصّة إماراتية تبيع كل ما يُصنع بالخيط، بروح إماراتية ولغة عالمية.",
+    "short_description_en": "A premium visual identity for an Emirati platform selling everything made with thread — local soul, global language.",
+    "challenge_ar": "غِرزة منصّة إماراتية لكل شيء يدخله الخيط: القماش والجلد والسجاد والملابس والمفروشات. كان المطلوب علامة فخمة، إماراتية الروح، تجذب الرجال والنساء معًا، وتصلح لمنتجات متنوعة دون أن ترتبط بمنتج واحد.",
+    "challenge_en": "Girzaa is an Emirati platform for everything thread goes into — fabric, leather, carpets, clothing and home textiles. The brief called for a luxurious mark with an Emirati soul that appeals to men and women alike and works across very different products without being tied to one.",
+    "solution_ar": "• أيقونة ضفيرة مستوحاة من فن التلي الإماراتي، خيوط تعبر فوق بعضها وتحتها كالغرزة\n• الاسم بالعربية والإنجليزية في وحدة واحدة متوازنة\n• فيروزي غامق مع العاجي والنحاسي بنسبة ٦٠/٣٠/١٠\n• باترن «نسيج التلي» للتغليف والخلفيات\n• خطوط IBM Plex Sans Arabic وCormorant Garamond، وألوان جاهزة للموقع\n• دليل هوية ثنائي اللغة من 33 صفحة وموك أبس للمتجر والتغليف والقرطاسية",
+    "solution_en": "• A braid icon inspired by Emirati Talli craft — threads crossing over and under, like a stitch\n• Arabic and Latin names in one balanced lockup\n• Deep teal with ivory and brass in a 60/30/10 ratio\n• The “Talli Weave” pattern for packaging and backgrounds\n• IBM Plex Sans Arabic and Cormorant Garamond, plus ready-made web colour tokens\n• A 33-page bilingual brand book with storefront, packaging and stationery mockups",
+    "results_ar": "هوية هادئة الفخامة تقول من النظرة الأولى: «كل ما يُصنع بالخيط».",
+    "results_en": "A quietly luxurious identity that says at first glance: “Everything made with thread.”",
+    "cover_media_id": null,
+    "gallery": [
+      {
+        "url": "/portfolio/girzaa/01.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/02.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/03.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/04.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/05.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/06.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/07.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/08.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/09.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/10.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/11.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/12.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/13.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/14.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/15.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/16.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/17.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/18.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/19.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/20.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/21.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/22.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/23.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/24.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/25.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/26.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/27.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/28.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/29.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/30.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/31.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/32.webp"
+      },
+      {
+        "url": "/portfolio/girzaa/33.webp"
+      }
+    ],
+    "services_used": [],
+    "seo_title_ar": null,
+    "seo_title_en": null,
+    "seo_description_ar": null,
+    "seo_description_en": null,
+    "seo_keywords": null,
+    "og_image_url": "/portfolio/girzaa/thumb.webp",
+    "featured": false,
+    "status": "published",
+    "sort_order": 3,
+    "published_at": "2026-12-10T00:30:00.000000+00:00",
+    "created_at": "2026-12-10T00:30:00.000000+00:00",
+    "updated_at": "2026-12-10T00:30:00.000000+00:00",
+    "project_url": null,
+    "category_id": "d000c820-da52-4f92-80a6-2fc73cba38f3",
+    "client_country": "الإمارات",
+    "year": 2026,
+    "duration": null,
+    "role": null,
+    "team": null,
+    "completed_at": null,
+    "is_confidential": false,
+    "is_archived": false,
+    "is_pinned": false,
+    "hero_image_url": null,
+    "thumbnail_url": "/portfolio/girzaa/thumb.webp",
+    "videos": [],
+    "embeds": [],
+    "pdf_url": null,
+    "behance_url": null,
+    "figma_url": null,
+    "brand_colors": [
+      {
+        "hex": "#0F3B3E"
+      },
+      {
+        "hex": "#F1EADF"
+      },
+      {
+        "hex": "#C9A45C"
+      },
+      {
+        "hex": "#0A2729"
+      }
+    ],
+    "typography": {},
+    "deliverables": [],
+    "stats": [],
+    "testimonial": null,
+    "layout_blocks": [],
+    "tags_list": [],
+    "views_count": 0,
+    "scheduled_at": null,
+    "workflow_state": "published",
+    "deleted_at": null,
+    "is_featured": false,
+    "is_homepage_featured": false,
+    "is_best_work": false,
+    "is_award_winner": false,
+    "is_recommended": false,
+    "is_hidden": false,
+    "highlight_sort": 0,
+    "client_logo_url": null
+  },
+  {
     "id": "5fbac20c-0757-4906-aa33-3198466b876d",
     "slug": "injaz-alomran",
     "name_ar": "إنجاز العمران",
