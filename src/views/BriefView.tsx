@@ -7,6 +7,7 @@
  * - On submit: saves a lead in YR Studio OS (Supabase RPC submit_inquiry —
  *   validation, rate limit, honeypot) and emails a copy via Web3Forms.
  */
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { OS_SUPABASE_ANON_KEY, OS_SUPABASE_URL, WEB3FORMS_ACCESS_KEY } from "@/lib/site";
 import { SECTORS } from "@/lib/sectors";
@@ -37,6 +38,10 @@ type Data = {
   goals: string[];
   uses: string[];
   hasLogo: string;
+  socialPriorities: string;
+  socialDeliverables: string;
+  socialMaterials: string;
+  socialLanguage: string;
   languages: string;
   decision: string;
   feel: string[];
@@ -58,6 +63,7 @@ const EMPTY: Data = {
   contactPref: "واتساب", contactTime: "",
   sector: "", about: "", stage: "", audience: "", competitors: "", website: "",
   services: [], goals: [], uses: [], hasLogo: "", languages: "", decision: "",
+  socialPriorities: "", socialDeliverables: "", socialMaterials: "", socialLanguage: "",
   feel: [], likeColors: "", avoidColors: "", references: "", avoid: "",
   budget: "", start: "", deadline: "", source: "", notes: "", consent: false, hp: "",
 };
@@ -73,11 +79,35 @@ const COUNTRIES: [string, string][] = [
   ["السودان", "+249"], ["اليمن", "+967"], ["دولة أخرى", ""],
 ];
 
+const SOCIAL_SERVICE = "منشورات التواصل الاجتماعي";
+const SOCIAL_BRIEF_URL = "/brief/?service=social";
+const SOCIAL_EMPTY: Data = { ...EMPTY, services: [SOCIAL_SERVICE] };
+const SOCIAL_FIELDS = [
+  {
+    key: "socialPriorities",
+    label: "أولويات كل علامة أو حملة",
+    hint: "لكل علامة، اكتب اسمها، هل هي قبل الإطلاق أم قائمة، وما الذي تريد الترويج له. أضف موعد الإطلاق أو العرض والإجراء المطلوب من الجمهور مع الرابط إن توفر.",
+    max: 750,
+  },
+  {
+    key: "socialDeliverables",
+    label: "المنصات وعدد التصاميم في الشهر أو الحملة",
+    hint: "مثال: إنستجرام، ٦ بوستات و٤ ستوري و٢ كاروسيل. اذكر المقاسات الإضافية والريلز والإعلانات إن احتجتها، أو اكتب «أحتاج اقتراحًا».",
+    max: 550,
+  },
+  {
+    key: "socialMaterials",
+    label: "المواد المتوفرة والمطلوب من الاستوديو",
+    hint: "أضف روابط الهوية والصور والفيديو. حدّد إن كنت تحتاج كتابة النصوص والكابشن، أو مونتاج الفيديو، بجانب التصميم.",
+    max: 550,
+  },
+] as const;
+
 const SERVICES: [string, string][] = [
   ["هوية بصرية كاملة", "شعار، ألوان، خطوط، دليل استخدام وتطبيقات"],
   ["تصميم شعار", "شعار بنسخه المختلفة وملفات التسليم"],
   ["ملف تعريفي", "ملف يعرض الشركة وخدماتها وأعمالها"],
-  ["منشورات التواصل الاجتماعي", "تصاميم وقوالب لمنصاتك"],
+  [SOCIAL_SERVICE, "تصاميم وقوالب لمنصاتك"],
   ["عرض تقديمي", "عرض للمستثمرين أو العملاء أو الفعاليات"],
   ["تغليف", "تصميم عبوات وملصقات المنتجات"],
   ["تطوير هوية قائمة", "تحديث هوية موجودة دون فقدان روحها"],
@@ -366,9 +396,24 @@ function Divider({ children }: { children: ReactNode }) {
 /* ═════════════════════════════════════════ page */
 
 export function BriefView() {
+  const social = useLocation({
+    select: ({ searchStr }) => new URLSearchParams(searchStr).get("service") === "social",
+  });
+  // GitHub Pages serves the same prerendered HTML for every query string.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+  const socialMode = hydrated && social;
+  return <ProjectBrief key={socialMode ? "social" : "general"} social={socialMode} />;
+}
+
+function ProjectBrief({ social }: { social: boolean }) {
+  const initialData = social ? SOCIAL_EMPTY : EMPTY;
+  const draftKey = social ? `${DRAFT_KEY}-social` : DRAFT_KEY;
   const [step, setStep] = useState(0);
   const [maxStep, setMaxStep] = useState(0);
-  const [d, setD] = useState<Data>(EMPTY);
+  const [d, setD] = useState<Data>(initialData);
+  const includesSocial = d.services.includes(SOCIAL_SERVICE);
+  const socialOnly = includesSocial && d.services.length === 1;
   const [errors, setErrors] = useState<Errors>({});
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -383,13 +428,13 @@ export function BriefView() {
   // Restore a saved draft (this browser only).
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(DRAFT_KEY);
+      const raw = localStorage.getItem(draftKey);
       if (raw) {
         const saved = JSON.parse(raw) as { d: Data; step: number; maxStep: number };
-        const draft = { ...EMPTY, ...saved.d, hp: "", consent: false };
+        const draft = { ...initialData, ...saved.d, hp: "", consent: false };
         const current = Math.max(0, Math.min(saved.step ?? 0, STEPS.length - 1));
         const furthest = Math.max(current, Math.min(saved.maxStep ?? 0, STEPS.length - 1));
-        if (furthest > 0 || JSON.stringify(draft) !== JSON.stringify(EMPTY)) {
+        if (furthest > 0 || JSON.stringify(draft) !== JSON.stringify(initialData)) {
           setD(draft);
           setStep(current);
           setMaxStep(furthest);
@@ -400,20 +445,20 @@ export function BriefView() {
       /* ignore */
     }
     setDraftReady(true);
-  }, []);
+  }, [draftKey, initialData]);
   useEffect(() => {
     if (!draftReady || done) return;
     try {
       const draft = { ...d, hp: "", consent: false };
-      if (step === 0 && maxStep === 0 && JSON.stringify(draft) === JSON.stringify(EMPTY)) {
-        localStorage.removeItem(DRAFT_KEY);
+      if (step === 0 && maxStep === 0 && JSON.stringify(draft) === JSON.stringify(initialData)) {
+        localStorage.removeItem(draftKey);
       } else {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify({ d: draft, step, maxStep }));
+        localStorage.setItem(draftKey, JSON.stringify({ d: draft, step, maxStep }));
       }
     } catch {
       /* ignore */
     }
-  }, [d, step, maxStep, done, draftReady]);
+  }, [d, step, maxStep, done, draftReady, draftKey, initialData]);
 
   useEffect(() => {
     if (focusError.current) {
@@ -480,7 +525,12 @@ export function BriefView() {
       ],
       [
         ["الخدمات المطلوبة", d.services.join("، ")], ["أهداف المشروع", d.goals.join("، ")],
-        ["أين ستستخدم الهوية", d.uses.join("، ")], ["الشعار الحالي", d.hasLogo], ["لغة الهوية", d.languages],
+        ["أين ستستخدم الهوية", socialOnly ? "" : d.uses.join("، ")],
+        ["الشعار الحالي", socialOnly ? "" : d.hasLogo], ["لغة الهوية", socialOnly ? "" : d.languages],
+        ...(includesSocial ? [
+          ...SOCIAL_FIELDS.map(({ key, label }) => [label, d[key]]),
+          ["لغة محتوى السوشيال", d.socialLanguage],
+        ] : []),
         ["صاحب القرار", d.decision],
       ],
       [
@@ -492,11 +542,12 @@ export function BriefView() {
         ["عرفني من", SOURCES.find(([, v]) => v === d.source)?.[0] ?? ""], ["ملاحظات", d.notes],
       ],
     ] as [string, string][][];
-  }, [d, fullPhone]);
+  }, [d, fullPhone, includesSocial, socialOnly]);
 
-  const summaryText = () =>
-    sections
-      .map((rows, i) => {
+  const summaryText = (order = [0, 1, 2, 3, 4]) =>
+    order
+      .map((i) => {
+        const rows = sections[i];
         const filled = rows.filter(([, v]) => v && v.trim());
         if (!filled.length) return "";
         return `— ${STEPS[i].title} —\n` + filled.map(([k, v]) => `${k}: ${v.trim()}`).join("\n");
@@ -525,7 +576,7 @@ export function BriefView() {
       phone: fullPhone,
       country: [d.country, d.city].filter((x) => x.trim()).join(" – ").slice(0, 100),
       service: d.services.join("، ").slice(0, 200),
-      brief: ("نموذج المشروع من الموقع\n\n" + text).slice(0, 4000),
+      brief: ("نموذج المشروع من الموقع\n\n" + (includesSocial ? summaryText([2, 4, 0, 1, 3]) : text)).slice(0, 4000),
       currency: "USD",
       desired_start: d.start || "",
       source: d.source || "website",
@@ -562,7 +613,7 @@ export function BriefView() {
     setSending(false);
     if (lead.status === "fulfilled" || mail.status === "fulfilled") {
       try {
-        localStorage.removeItem(DRAFT_KEY);
+        localStorage.removeItem(draftKey);
       } catch {
         /* ignore */
       }
@@ -580,11 +631,11 @@ export function BriefView() {
 
   const reset = () => {
     try {
-      localStorage.removeItem(DRAFT_KEY);
+      localStorage.removeItem(draftKey);
     } catch {
       /* ignore */
     }
-    setD(EMPTY);
+    setD(initialData);
     setErrors({});
     go(0);
     setMaxStep(0);
@@ -604,7 +655,9 @@ export function BriefView() {
           <ol className="mt-10 grid gap-3 text-start sm:grid-cols-3">
             {[
               ["خلال ٢٤ ساعة", "أراجع طلبك وأتواصل معك."],
-              ["مكالمة قصيرة", "نناقش التفاصيل ونجيب عن أسئلتك."],
+              social
+                ? ["استكمال التفاصيل", "أتواصل معك إذا احتجت معلومات إضافية."]
+                : ["مكالمة قصيرة", "نناقش التفاصيل ونجيب عن أسئلتك."],
               ["عرض السعر", "يصلك عرض واضح بالمدة والتكلفة."],
             ].map(([t, x], i) => (
               <li key={t} className="rounded-2xl border border-border bg-background p-5">
@@ -630,10 +683,15 @@ export function BriefView() {
     <div className="brief-page">
       <StudioSectionHero
         label="نموذج المشروع"
-        title="أخبرني عن مشروعك"
-        intro="إجاباتك تساعدني على فهم مشروعك وتقديم عرض سعر دقيق ومناسب. النموذج يستغرق حوالي ٥ دقائق، وتقدر تكمله لاحقًا من نفس المتصفح."
+        title={social ? "بريف تصاميم السوشيال ميديا" : "أخبرني عن مشروعك"}
+        intro={social
+          ? "شارك احتياجات علامتك أو أكثر من علامة في طلب واحد. أراجع التفاصيل وأجهّز لك عرض السعر. تقدر تكمل لاحقًا من نفس المتصفح."
+          : "إجاباتك تساعدني على فهم مشروعك وتقديم عرض سعر دقيق ومناسب. النموذج يستغرق حوالي ٥ دقائق، وتقدر تكمله لاحقًا من نفس المتصفح."}
       >
-        <a href={contact.whatsapp_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">تفضّل واتساب؟ راسلني ←</a>
+        <div className="flex flex-wrap gap-x-6">
+          {!social && <a href={SOCIAL_BRIEF_URL} className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">بريف السوشيال ميديا ←</a>}
+          <a href={contact.whatsapp_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">تفضّل واتساب؟ راسلني ←</a>
+        </div>
       </StudioSectionHero>
       <section className={`${container} pb-16 pt-8 md:pb-24 md:pt-12`}>
 
@@ -724,7 +782,7 @@ export function BriefView() {
                 الخطوة {AR(step + 1)} من {AR(STEPS.length)}
               </div>
               <h2 id="brief-step-title" ref={headingRef} tabIndex={-1} className="mt-2 scroll-mt-24 font-display text-3xl font-bold">{STEPS[step].title}</h2>
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{INTROS[step]}</p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">{step === 2 && socialOnly ? "حدّد أهدافك والمنصات والتصاميم التي تحتاجها." : INTROS[step]}</p>
             </div>
 
             <div className="space-y-7 px-4 py-6 sm:px-6 md:px-10 md:py-10">
@@ -825,19 +883,30 @@ export function BriefView() {
                 <>
                   <Options label="الخدمات المطلوبة" required error={E.services} hint="يمكنك اختيار أكثر من خدمة." multi items={SERVICES} value={d.services} onChange={(v) => set("services", v as string[])} />
                   <Chips label="ما الهدف من المشروع؟" optional hint="اختر كل ما ينطبق." items={GOALS} value={d.goals} onChange={(v) => set("goals", v)} />
-                  <Chips label="أين ستستخدم الهوية؟" optional items={USES} value={d.uses} onChange={(v) => set("uses", v)} />
-                  <Options
-                    label="هل لديك شعار حاليا؟"
-                    optional
-                    cols={3}
-                    items={[["لا يوجد", "أحتاج شعارا جديدا"], ["يوجد", "أريد تطويره"], ["يوجد", "أريد الحفاظ عليه"]].map(([a, b]) => [`${a}، ${b}`]) as [string][]}
-                    value={d.hasLogo}
-                    onChange={(v) => set("hasLogo", v as string)}
-                  />
-                  <div className="grid gap-6 md:grid-cols-2">
-                    <Options label="لغة الهوية" optional cols={3} items={[["عربي"], ["إنجليزي"], ["الاثنان"]]} value={d.languages} onChange={(v) => set("languages", v as string)} />
-                    <SelectField label="من سيتخذ القرار النهائي؟" optional value={d.decision} onChange={(v) => set("decision", v)} options={["أنا", "أنا وشريك", "فريق أو لجنة"]} />
-                  </div>
+                  {includesSocial && (
+                    <>
+                      <Divider>تفاصيل السوشيال ميديا</Divider>
+                      {SOCIAL_FIELDS.map(({ key, label, hint, max }) => (
+                        <AreaField key={key} label={label} hint={hint} value={d[key]} onChange={(v) => set(key, v)} max={max} rows={3} optional />
+                      ))}
+                      <SelectField label="لغة محتوى السوشيال" optional value={d.socialLanguage} onChange={(v) => set("socialLanguage", v)} options={["العربية", "الإنجليزية", "اللغتان في التصميم نفسه", "نسخة منفصلة لكل لغة", "تختلف حسب العلامة أو الحملة"]} />
+                    </>
+                  )}
+                  {!socialOnly && (
+                    <>
+                      <Chips label="أين ستستخدم الهوية؟" optional items={USES} value={d.uses} onChange={(v) => set("uses", v)} />
+                      <Options
+                        label="هل لديك شعار حاليا؟"
+                        optional
+                        cols={3}
+                        items={[["لا يوجد", "أحتاج شعارا جديدا"], ["يوجد", "أريد تطويره"], ["يوجد", "أريد الحفاظ عليه"]].map(([a, b]) => [`${a}، ${b}`]) as [string][]}
+                        value={d.hasLogo}
+                        onChange={(v) => set("hasLogo", v as string)}
+                      />
+                      <Options label="لغة الهوية" optional cols={3} items={[["عربي"], ["إنجليزي"], ["الاثنان"]]} value={d.languages} onChange={(v) => set("languages", v as string)} />
+                    </>
+                  )}
+                  <SelectField label="من سيعتمد التصاميم؟" optional value={d.decision} onChange={(v) => set("decision", v)} options={["أنا", "أنا وشريك", "فريق أو لجنة"]} />
                 </>
               )}
 
@@ -855,7 +924,11 @@ export function BriefView() {
 
               {step === 4 && (
                 <>
-                  <Options label="الميزانية المتوقعة" optional cols={2} items={BUDGETS} value={d.budget} onChange={(v) => set("budget", v as string)} />
+                  {socialOnly ? (
+                    <TextField label="الميزانية الشهرية أو ميزانية الحملة" optional value={d.budget} onChange={(v) => set("budget", v)} max={160} placeholder="اذكر النطاق والعملة إن تحددتا" />
+                  ) : (
+                    <Options label="الميزانية المتوقعة" optional cols={2} items={BUDGETS} value={d.budget} onChange={(v) => set("budget", v as string)} />
+                  )}
                   <div className="grid gap-6 md:grid-cols-2">
                     <TextField label="متى تريد البدء؟" optional type="date" value={d.start} onChange={(v) => set("start", v)} />
                     <TextField label="موعد التسليم المطلوب" optional type="date" value={d.deadline} onChange={(v) => set("deadline", v)} />
