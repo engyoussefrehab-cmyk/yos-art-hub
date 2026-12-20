@@ -1,5 +1,134 @@
 [
   {
+    "id": "9d9dbbd2-abca-4d67-8930-db4b4851d1b8",
+    "slug": "sure",
+    "name_ar": "SURE",
+    "name_en": "SURE",
+    "client": "SURE",
+    "industry": "المقاهي والمخبوزات",
+    "category_slug": "branding",
+    "short_description_ar": "هوية بصرية لمقهى إماراتي يقدّم القهوة والمخبوزات والحلويات، من شباك الطلبات إلى طاولة المقهى.",
+    "short_description_en": "A visual identity for a café in the UAE serving coffee, pastries and desserts at the pickup window and at the table.",
+    "challenge_ar": "معظم زوّار SURE يأخذون قهوتهم معهم. لذلك بدأنا بأصغر المساحات التي يراها الزائر في طريقه، من ملصق كيس المخبوزات إلى ظرف السكر. كيف يظلّ الاسم واضحًا على هذه التفاصيل الصغيرة، ثم يأخذ مكانه على واجهة المقهى؟",
+    "challenge_en": "Most SURE customers take their coffee to go. We started with the smallest surfaces they encounter, from a pastry seal to a sugar sachet. How could the same name read clearly there and still command the storefront?",
+    "solution_ar": "رسمنا حروف SURE بحواف مستديرة ومسافات متقاربة ليُقرأ الاسم كوحدة واحدة على الكوب.\nاستعرنا حرف R من الشعار وكرّرناه على ورق التغليف، وتركنا شريطًا هادئًا في المنتصف للاسم.\nرسمنا يدًا تقدّم كوبًا وأخرى تحمل كرواسون أو قطعة حلوى، فصار لكل فئة رسمها على العبوات والملصقات.",
+    "solution_en": "We drew the four letters with rounded edges and close spacing so the name reads as one shape on a cup.\nThe R repeats across the wrapping paper, with a clear band for the wordmark.\nThree illustrations show hands holding a cup, a croissant and a tart. Each marks a product family across packaging and posters.",
+    "results_ar": "يجمع دليل من ٦٦ صفحة قواعد الهوية و٣٥ تطبيقًا، من المطبوعات والتغليف إلى الزي واللافتات.",
+    "results_en": "A 66-page guide documents the identity across 35 applications, including stationery, packaging, uniforms and signage.",
+    "cover_media_id": null,
+    "gallery": [
+      {
+        "url": "/portfolio/sure/01.webp"
+      },
+      {
+        "url": "/portfolio/sure/02.webp"
+      },
+      {
+        "url": "/portfolio/sure/03.webp"
+      },
+      {
+        "url": "/portfolio/sure/04.webp"
+      },
+      {
+        "url": "/portfolio/sure/05.webp"
+      },
+      {
+        "url": "/portfolio/sure/06.webp"
+      },
+      {
+        "url": "/portfolio/sure/07.webp"
+      },
+      {
+        "url": "/portfolio/sure/08.webp"
+      },
+      {
+        "url": "/portfolio/sure/09.webp"
+      },
+      {
+        "url": "/portfolio/sure/10.webp"
+      },
+      {
+        "url": "/portfolio/sure/11.webp"
+      },
+      {
+        "url": "/portfolio/sure/12.webp"
+      },
+      {
+        "url": "/portfolio/sure/13.webp"
+      },
+      {
+        "url": "/portfolio/sure/14.webp"
+      }
+    ],
+    "services_used": [],
+    "seo_title_ar": "SURE | هوية بصرية لمقهى إماراتي – يوسف رحاب",
+    "seo_title_en": "SURE Café | Visual Identity & Packaging – Youssef Rehab",
+    "seo_description_ar": "مشروع هوية SURE في الإمارات من تصميم يوسف رحاب، يجمع الشعار والرسوم والتغليف والأكواب ولافتات المقهى.",
+    "seo_description_en": "Explore Youssef Rehab’s identity for SURE, a UAE café, from custom lettering and illustrations to takeaway packaging and signage.",
+    "seo_keywords": null,
+    "og_image_url": "/portfolio/sure/01.webp",
+    "featured": false,
+    "status": "published",
+    "sort_order": 2,
+    "published_at": "2026-12-20T11:31:54Z",
+    "created_at": "2026-12-20T11:31:54Z",
+    "updated_at": "2026-12-20T11:31:54Z",
+    "project_url": null,
+    "category_id": "d000c820-da52-4f92-80a6-2fc73cba38f3",
+    "client_country": "الإمارات",
+    "year": 2026,
+    "duration": null,
+    "role": null,
+    "team": null,
+    "completed_at": null,
+    "is_confidential": false,
+    "is_archived": false,
+    "is_pinned": false,
+    "hero_image_url": null,
+    "thumbnail_url": "/portfolio/sure/thumb.webp",
+    "videos": [],
+    "embeds": [],
+    "pdf_url": null,
+    "behance_url": null,
+    "figma_url": null,
+    "brand_colors": [
+      {
+        "hex": "#08465D",
+        "name": "Petrol Blue"
+      },
+      {
+        "hex": "#F6E6D4",
+        "name": "Oat Milk"
+      },
+      {
+        "hex": "#D98740",
+        "name": "Caramel"
+      },
+      {
+        "hex": "#102C39",
+        "name": "Ink"
+      }
+    ],
+    "typography": {},
+    "deliverables": [],
+    "stats": [],
+    "testimonial": null,
+    "layout_blocks": [],
+    "tags_list": [],
+    "views_count": 0,
+    "scheduled_at": null,
+    "workflow_state": "published",
+    "deleted_at": null,
+    "is_featured": false,
+    "is_homepage_featured": false,
+    "is_best_work": false,
+    "is_award_winner": false,
+    "is_recommended": false,
+    "is_hidden": false,
+    "highlight_sort": 0,
+    "client_logo_url": null
+  },
+  {
     "id": "b1cb0f45-4950-49d0-9e33-c9c5e4de05d7",
     "slug": "gstc-content-marketing-campaign",
     "name_ar": "حملة محتوى تثقيفي لشركة GSTC",
