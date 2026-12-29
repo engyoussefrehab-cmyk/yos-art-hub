@@ -456,8 +456,8 @@ export const COLLECTIONS: Collection[] = [
         fields: [
           { key: "phone_display", label: "الرقم في صفحة التواصل", type: "text", dir: "ltr" },
           { key: "phone_footer", label: "الرقم في الفوتر", type: "text", dir: "ltr" },
-          { key: "phone_e164", label: "الرقم الدولي (للاتصال المباشر)", type: "text", dir: "ltr", hint: "بالشكل ده: ‎+201030365405" },
-          { key: "whatsapp_url", label: "رابط واتساب", type: "url", hint: "بالشكل ده: https://wa.me/201030365405" },
+          { key: "phone_e164", label: "الرقم الدولي (واتساب فقط)", type: "text", dir: "ltr", hint: "بالشكل ده: ‎+201508469884" },
+          { key: "whatsapp_url", label: "رابط واتساب", type: "url", hint: "بالشكل ده: https://wa.me/201508469884" },
         ],
       },
       {

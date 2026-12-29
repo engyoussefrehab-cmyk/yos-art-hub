@@ -35,7 +35,7 @@ export function ContactView() {
               <ContactCard
                 label={t("contact_wa_label")}
                 value={contact.phone_display}
-                href="/go/wa"
+                href={contact.whatsapp_url}
                 arrow="←"
               />
               <ContactCard

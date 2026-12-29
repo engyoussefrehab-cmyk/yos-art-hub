@@ -151,7 +151,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
           jobTitle: "Visual Identity Designer",
           description: "Strategic visual identity and logo designer serving Saudi Arabia, UAE and the Gulf.",
           email: `mailto:${contact.email}`,
-          telephone: contact.phone_e164,
+          contactPoint: { "@type": "ContactPoint", contactType: "WhatsApp only", url: contact.whatsapp_url },
           sameAs: [contact.linkedin_url],
           areaServed: [
             { "@type": "Country", name: "Saudi Arabia" },

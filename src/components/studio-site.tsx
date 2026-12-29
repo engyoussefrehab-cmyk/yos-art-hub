@@ -86,7 +86,7 @@ export function StudioPage({ children, pathname, surface }: {
           <div>
             <b>مشاريع جديدة</b>
             <a className="ul" href={`mailto:${contact.email}`}>{contact.email}</a>
-            <a className="ul" href={`tel:${contact.phone_e164}`} dir="ltr">{contact.phone_display}</a>
+            <a className="ul" href={WA} target="_blank" rel="noopener noreferrer">واتساب فقط <bdi dir="ltr">{contact.phone_display}</bdi></a>
           </div>
           <div>
             <b>الاستوديو</b>
@@ -114,7 +114,7 @@ export function StudioPage({ children, pathname, surface }: {
           <span>جميع الحقوق محفوظة</span>
         </div>
       </footer>
-      <a className="wa" href={WA} target="_blank" rel="noopener noreferrer" aria-label="تواصل على واتساب" inert={menuOpen}>
+      <a className="wa" href={WA} target="_blank" rel="noopener noreferrer" aria-label="تواصل عبر واتساب فقط" inert={menuOpen}>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z" />
         </svg>
@@ -211,7 +211,7 @@ function Header({ pathname, open, setOpen, showBackToTop }: {
       <nav className="mnav" id="mnav" aria-label="قائمة الموقع" hidden={!open}>
         {links.map((item) => <MenuAnchor key={item.href} item={item} current={current(item.href)} onClick={close} />)}
         <div className="mfoot">
-          <a href={WA} dir="ltr" target="_blank" rel="noopener noreferrer">{contact.phone_display}</a>
+          <a href={WA} target="_blank" rel="noopener noreferrer">واتساب فقط <bdi dir="ltr">{contact.phone_display}</bdi></a>
           <a href={`mailto:${EMAIL}`}>{EMAIL}</a>
         </div>
       </nav>
